@@ -14,4 +14,6 @@ public interface BookStore{
 
     @Nullable
     String website();
+
+    List<Book> books();
 }
