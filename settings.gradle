@@ -1,1 +1,3 @@
 rootProject.name = 'jimmer-from-zero-to-hero'
+
+include '01-basic-jimmer-core'
