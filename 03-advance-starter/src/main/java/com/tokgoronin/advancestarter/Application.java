@@ -42,7 +42,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            subQuery();
+            implicitSubquery();
         };
     }
 
@@ -786,5 +786,40 @@ public class Application {
                                      )
                                      .select(table)
                                      .execute();
+    }
+
+    /**
+     * Demonstrates implicit subqueries for collection associations.
+     */
+    private void implicitSubquery() {
+        // Implicit Subquery: Designed for collection associations to simplify subqueries and avoid pagination security issues.
+        BookTable table = BookTable.$;
+        List<Book> books1 = sqlClient.createQuery(table)
+                                     // You can use reference associations directly.
+                                     // .where(table.bookStore().id().eq(1))
+                                     // But you cannot use collection associations directly.
+                                     // .where(table.authors().firstName().eq("Alex"))
+                                     // You must use `asTableEx()` before using a collection association. This approach will generate a join statement.
+                                     .where(table.asTableEx().authors().firstName().eq("Alex"))
+                                     // This is an implicit subquery, which generates an `EXISTS` statement,
+                                     // offers better performance, and has no pagination security issues.
+                                     .where(table.authors(author -> author.firstName().eq("Alex")))
+                                     .select(table)
+                                     .execute();
+        logger.info("books1 : {}", books1);
+
+        // The implicit subquery above is equivalent to this regular subquery. The implicit subquery is clearly much simpler.
+        AuthorTableEx authorTableEx = AuthorTableEx.$;
+        List<Book> books2 = sqlClient.createQuery(table)
+                                     .where(
+                                             table.id().in(
+                                                     sqlClient.createSubQuery(authorTableEx)
+                                                              .where(authorTableEx.firstName().eq("Alex"))
+                                                              .select(authorTableEx.books().id())
+                                             )
+                                     )
+                                     .select(table)
+                                     .execute();
+        logger.info("books2 : {}", books2);
     }
 }
