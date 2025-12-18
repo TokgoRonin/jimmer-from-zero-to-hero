@@ -1,9 +1,6 @@
 package com.tokgoronin.advancestarter;
 
-import com.tokgoronin.advancestarter.entity.Author;
-import com.tokgoronin.advancestarter.entity.AuthorDraft;
-import com.tokgoronin.advancestarter.entity.AuthorProps;
-import com.tokgoronin.advancestarter.entity.AuthorTable;
+import com.tokgoronin.advancestarter.entity.*;
 import jakarta.annotation.Resource;
 import org.babyfish.jimmer.DraftObjects;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -38,7 +35,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            saveMode();
+            dynamicWhere();
         };
     }
 
@@ -169,5 +166,53 @@ public class Application {
         } catch (Exception e) {
             logger.error("SaveMode.NON_IDEMPOTENT_UPSERT save author neither id nor key, msg: {}", e.getMessage(), e);
         }
+    }
+
+    /**
+     * Demonstrates dynamic query conditions.
+     */
+    private void dynamicWhere() {
+        String website = "abc";
+        BookStoreTable bookStoreTable = BookStoreTable.$;
+        sqlClient.createQuery(bookStoreTable)
+                 // Method 1: Using whereIf, you have to write all conditions yourself.
+                 .whereIf(website != null, bookStoreTable.website().eq(website))
+                 .select(bookStoreTable)
+                 .execute();
+
+        sqlClient.createQuery(bookStoreTable)
+                 // Method 2: Using predicate If, which ignores null and empty strings by default.
+                 .where(bookStoreTable.website().eqIf(website))
+                 .select(bookStoreTable)
+                 .execute();
+
+        // Problems with whereIf
+        // 1. Too much boilerplate code affects readability.
+        // 2. It rewrites the SQL's handling of null, e.g., `where website = null`.
+        website = null;
+        sqlClient.createQuery(bookStoreTable)
+                 // eq(null) -> isNull() -> is null
+                 .whereIf(website == null, bookStoreTable.website().eq(website))
+                 // ne(null) -> isNotNull()  -> is not null
+                 .whereIf(website == null, bookStoreTable.website().ne(website))
+                 .select(bookStoreTable)
+                 .execute();
+        // 3. In Java, method arguments are evaluated immediately, so both arguments of whereIf are executed instantly.
+        // At this point, calling eq(null) on a non-null property will cause an IllegalArgumentException.
+        String name = null;
+        try {
+            sqlClient.createQuery(bookStoreTable)
+                     // Even if the first argument is false, the second argument is still evaluated immediately, triggering an IllegalArgumentException.
+                     .whereIf(name != null, bookStoreTable.name().eq(name))
+                     .select(bookStoreTable)
+                     .execute();
+        } catch (IllegalArgumentException e) {
+            logger.error("IllegalArgumentException: {}", e.getMessage(), e);
+        }
+        // Solution: Use the lambda version.
+        sqlClient.createQuery(bookStoreTable)
+                 .whereIf(name != null, () -> bookStoreTable.name().eq(name))
+                 .select(bookStoreTable)
+                 .execute();
     }
 }
