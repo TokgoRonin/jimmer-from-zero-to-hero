@@ -2,3 +2,4 @@ rootProject.name = 'jimmer-from-zero-to-hero'
 
 include '01-basic-jimmer-core'
 include '02-jimmer-sql'
+include '03-advance-starter'
