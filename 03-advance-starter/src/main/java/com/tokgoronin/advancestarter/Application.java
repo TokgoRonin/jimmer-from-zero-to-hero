@@ -36,7 +36,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            tupleAndFetcher();
+            fetcher();
         };
     }
 
@@ -290,5 +290,65 @@ public class Application {
                          table.fetch(AuthorFetcher.$.firstName().lastName())
                  )
                  .execute();
+    }
+
+    /**
+     * Demonstrates the use of Fetcher.
+     */
+    private void fetcher() {
+        AuthorTable table = AuthorTable.$;
+        Author author1 = sqlClient.createQuery(table)
+                                  .where(table.id().eq(1))
+                                  .select(
+                                          table.fetch(
+                                                  // Select whatever properties you want.
+                                                  AuthorFetcher.$.firstName().lastName().gender().createdTime().modifiedTime()
+                                          )
+                                  )
+                                  .fetchOne();
+        logger.info("author1: {}", author1);
+
+        Author authorByAllScalarFields = sqlClient.createQuery(table)
+                                                  .where(table.id().eq(1))
+                                                  .select(
+                                                          table.fetch(
+                                                                  // Fetch all scalar fields, but not association properties.
+                                                                  AuthorFetcher.$.allScalarFields()
+                                                          )
+                                                  )
+                                                  .fetchOne();
+        logger.info("authorByAllScalarFields: {}", authorByAllScalarFields);
+
+        Author authorByAllTableFields = sqlClient.createQuery(table)
+                                                 .where(table.id().eq(1))
+                                                 .select(
+                                                         table.fetch(
+                                                                 // Fetch all fields in the table.
+                                                                 // Typically, reference associations (one-to-one, many-to-one) store a foreign key column in the current table.
+                                                                 // Therefore, allTableFields will fetch these foreign key columns in addition to what allScalarFields fetches.
+                                                                 // It then encapsulates them into an associated object containing only the ID property.
+                                                                 AuthorFetcher.$.allTableFields()
+                                                         )
+                                                 )
+                                                 .fetchOne();
+        logger.info("author3: {}", authorByAllTableFields);
+
+        Author author4 = sqlClient.createQuery(table)
+                                  .where(table.id().eq(1))
+                                  .select(table)
+                                  .fetchOne();
+        logger.info("author4: {}", author4);
+
+        sqlClient.createQuery(table)
+                 .where(table.id().eq(1))
+                 .select(
+                         table.fetch(
+                                 // Negative properties
+                                 // Use allScalarFields() to fetch all scalar properties, but exclude createdTime and modifiedTime.
+                                 AuthorFetcher.$.allScalarFields().createdTime(false).modifiedTime(false)
+                         )
+                 )
+                 .fetchOne();
+
     }
 }
