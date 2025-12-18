@@ -20,6 +20,9 @@ import org.springframework.context.annotation.Lazy;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.babyfish.jimmer.sql.ast.Predicate.not;
+import static org.babyfish.jimmer.sql.ast.Predicate.or;
+
 @SpringBootApplication
 public class Application {
 
@@ -36,7 +39,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            fetcher();
+            andOrNot();
         };
     }
 
@@ -350,5 +353,57 @@ public class Application {
                  )
                  .fetchOne();
 
+    }
+
+    /**
+     * Demonstrates logical AND, OR, and NOT operations.
+     */
+    private void andOrNot() {
+        AuthorTable table = AuthorTable.$;
+        // Logical AND
+        // Method 1: Chained where clauses
+        sqlClient.createQuery(table)
+                 .where(table.firstName().eq("John"))
+                 .where(table.lastName().eq("Willan"))
+                 .select(table)
+                 .execute();
+        // Method 2: Multiple conditions in a single where clause
+        sqlClient.createQuery(table)
+                 .where(
+                         table.firstName().eq("John"),
+                         table.lastName().eq("Willan")
+                 )
+                 .select(table)
+                 .execute();
+
+        // Logical OR
+        sqlClient.createQuery(table)
+                 .where(
+                         or(
+                                 table.firstName().eq("John"),
+                                 table.lastName().eq("Willan")
+                         )
+                 )
+                 .select(table)
+                 .execute();
+
+        // Logical NOT
+        sqlClient.createQuery(table)
+                 // The most basic way: Predicate.not()
+                 .where(not(table.firstName().eq("John")))
+                 // However, most DSLs provide an overloaded version for direct negation, for example, the condition above is equivalent to ne().
+                 .where(table.firstName().ne("John"))
+                 .select(table)
+                 .execute();
+
+        BookTable bookTable = BookTable.$;
+        sqlClient.createQuery(bookTable)
+                 // Even if not() is used, it doesn't necessarily mean the database's `NOT` keyword or function will be used.
+                 // The desired effect here is to negate `price >= 80.0`. Using the database keyword directly would be: `NOT price >= 80.0`.
+                 // However, the generated SQL is `price < 80.0`.
+                 // Jimmer rewrites the SQL for not(), but guarantees that the rewritten effect is consistent with the original.
+                 .where(not(bookTable.price().ge(80.0)))
+                 .select(bookTable)
+                 .execute();
     }
 }
