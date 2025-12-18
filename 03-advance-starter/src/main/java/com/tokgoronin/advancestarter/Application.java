@@ -3,7 +3,9 @@ package com.tokgoronin.advancestarter;
 import com.tokgoronin.advancestarter.entity.*;
 import jakarta.annotation.Resource;
 import org.babyfish.jimmer.DraftObjects;
+import org.babyfish.jimmer.sql.DissociateAction;
 import org.babyfish.jimmer.sql.JSqlClient;
+import org.babyfish.jimmer.sql.ast.mutation.AssociatedSaveMode;
 import org.babyfish.jimmer.sql.ast.mutation.DeleteResult;
 import org.babyfish.jimmer.sql.ast.mutation.SaveMode;
 import org.babyfish.jimmer.sql.ast.mutation.SimpleSaveResult;
@@ -39,7 +41,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            complexSave();
+            associatedMode();
         };
     }
 
@@ -454,9 +456,149 @@ public class Application {
         );
         List<Book> bookList = List.of(book1, book2);
         sqlClient.saveEntitiesCommand(bookList).execute();
-        
+
         // Both methods can achieve the goal. In real business scenarios, you should choose the appropriate method flexibly.
         // For example, a common scenario is to save all of a user's tags when saving the user entity.
         // Although both methods work, using the user as the aggregate root is more aligned with the business logic.
+    }
+
+    /**
+     * Demonstrates save modes for associated objects.
+     */
+    private void associatedMode() {
+        // This section focuses on the save modes for associated objects.
+        // For simplicity, we will only use the id and a few necessary properties, instead of setting all properties.
+        // Before demonstration, you need to add @OnDissociate(DissociateAction.DELETE) to Book.bookStore, otherwise dissociation will cause an error.
+
+        // First, query the BookStore with id=1 and its associated Books (books 1 to 9) from the database.
+        BookStoreFetcher bookStoreFetcher = BookStoreFetcher.$.books();
+        BookStore existingBookStore = sqlClient.findById(bookStoreFetcher, 1);
+        logger.info("existingBookStore: {}", existingBookStore);
+
+        // REPLACE: The default mode. Similar to the UPSERT save mode for aggregate roots, it performs an UPSERT decision for each associated object:
+        // - If it exists in the data structure to be saved but not in the database, it is inserted.
+        // - If it exists in both the data structure to be saved and the database, it is updated.
+        // - If it does not exist in the data structure to be saved but exists in the database, the record in the database is deleted.
+        // This mode is suitable for full-data scenarios, where the data structure being saved represents the complete dataset.
+        logger.info("Associated Object Save Mode: REPLACE=============================================================================");
+        BookStore bookStoreForReplace = BookStoreDraft.$
+                .produce(draft -> draft.setId(1)
+                                       // These 5 books remain unchanged.
+                                       .addIntoBooks(book -> book.setId(1))
+                                       .addIntoBooks(book -> book.setId(2))
+                                       .addIntoBooks(book -> book.setId(3))
+                                       .addIntoBooks(book -> book.setId(4))
+                                       .addIntoBooks(book -> book.setId(5))
+                                       // The book with id=6 has its price updated.
+                                       .addIntoBooks(book -> book.setId(6).setPrice(99.99))
+                                       // Books 7, 8, and 9 are intentionally commented out. In REPLACE mode, since these records exist in the database but not in the data being saved, they will be dissociated (deleted).
+                                       // .addIntoBooks(book -> book.setId(7))
+                                       // .addIntoBooks(book -> book.setId(8))
+                                       // .addIntoBooks(book -> book.setId(9))
+                                       // Based on the two key properties, name and edition, it can be determined that this book does not exist in the database, so this record will be inserted.
+                                       .addIntoBooks(book -> book
+                                               .setName("jimmer from zero to hero")
+                                               .setEdition(1)
+                                               .setPrice(100.0)
+                                               .setTenant("a")
+                                       )
+                );
+        sqlClient.saveCommand(bookStoreForReplace)
+                 // Set the save mode to REPLACE for all associated properties.
+                 .setAssociatedModeAll(AssociatedSaveMode.REPLACE)
+                 // You can use the following method to set the associated object save mode for specific association properties individually.
+                 // .setAssociatedMode(BookProps.BOOK_STORE, AssociatedSaveMode.REPLACE)
+                 // .setAssociatedMode(BookProps.AUTHORS, AssociatedSaveMode.REPLACE)
+                 .execute();
+        // Equivalent to the following: the default aggregate root save mode is UPSERT, and the save mode for all associated objects is REPLACE.
+        // sqlClient.saveCommand(bookStoreForReplace).execute();
+
+        // MERGE: Similar to REPLACE mode, but with the difference that it does not delete records that exist in the database but not in the saved data.
+        logger.info("Associated Object Save Mode: MERGE=============================================================================");
+        BookStore bookStoreForMerge = BookStoreDraft.$
+                .produce(draft -> draft.setId(1)
+                                       // Found by ID, so the price is updated.
+                                       .addIntoBooks(book -> book.setId(1).setPrice(99.99))
+                                       // Queried by the two key properties, name and edition, the record does not exist in the database, so it is inserted.
+                                       .addIntoBooks(book -> book
+                                               .setName("jimmer from zero to hero")
+                                               .setEdition(2)
+                                               .setPrice(200.0)
+                                               .setTenant("a")
+                                       )
+                );
+        // Observe the SQL; other books will not be dissociated (deleted).
+        sqlClient.saveCommand(bookStoreForMerge)
+                 .setAssociatedModeAll(AssociatedSaveMode.MERGE)
+                 .execute();
+
+        // APPEND: Directly generates and executes an INSERT statement without checking for data existence beforehand. If the data being inserted already exists in the database, an exception will be thrown.
+        logger.info("Associated Object Save Mode: APPEND=============================================================================");
+        try {
+            BookStore bookStoreForAppend1 = BookStoreDraft.$
+                    .produce(draft -> draft.setId(1)
+                                           // A record with the same name and edition was already added in the previous step, so the insertion here will fail.
+                                           .addIntoBooks(book -> book
+                                                   .setName("jimmer from zero to hero")
+                                                   .setEdition(2)
+                                                   .setPrice(200.0)
+                                                   .setTenant("a")
+                                           )
+                    );
+            sqlClient.saveCommand(bookStoreForAppend1)
+                     .setAssociatedModeAll(AssociatedSaveMode.APPEND)
+                     .execute();
+        } catch (SaveException.NotUnique e) {
+            logger.error("SaveException$NotUnique: {}", e.getMessage(), e);
+        }
+        BookStore bookStoreForAppend2 = BookStoreDraft.$
+                .produce(draft -> draft.setId(1)
+                                       // A book with this name and edition does not exist in the database, so it can be inserted successfully.
+                                       .addIntoBooks(book -> book
+                                               .setName("jimmer from zero to hero")
+                                               .setEdition(3)
+                                               .setPrice(200.0)
+                                               .setTenant("a")
+                                       )
+                );
+        sqlClient.saveCommand(bookStoreForAppend2)
+                 .setAssociatedModeAll(AssociatedSaveMode.APPEND)
+                 .execute();
+
+        // APPEND_IF_ABSENT: First checks if the data exists based on the ID or Key properties. If it does not exist, it is inserted; otherwise, nothing is done (the insert operation is abandoned).
+        logger.info("Associated Object Save Mode: APPEND_IF_ABSENT=============================================================================");
+        BookStore bookStoreForAppendIfAbsent = BookStoreDraft.$
+                .produce(draft -> draft.setId(1)
+                                       // The book with id=1 already exists in the database. Even if a new value is set for the price, it will be ignored.
+                                       .addIntoBooks(book -> book.setId(1).setPrice(99.99))
+                                       // The data is not found by Key, so it is inserted.
+                                       .addIntoBooks(book -> book
+                                               .setName("jimmer from zero to hero")
+                                               .setEdition(4)
+                                               .setPrice(200.0)
+                                               .setTenant("a")
+                                       )
+                );
+        sqlClient.saveCommand(bookStoreForAppendIfAbsent)
+                 .setAssociatedModeAll(AssociatedSaveMode.APPEND_IF_ABSENT)
+                 .execute();
+
+        // VIOLENTLY_REPLACE: First, violently deletes all associated data of the aggregate root object from the database, and then INSERTs all associated objects.
+        // This mode is not recommended due to severe performance issues with large amounts of data.
+        // It is only recommended for use in scenarios where the associated object has neither an ID nor a Key property, making it impossible to determine uniqueness.
+        logger.info("Associated Object Save Mode: VIOLENTLY_REPLACE=============================================================================");
+        BookStore bookStoreForViolentlyReplace = BookStoreDraft.$
+                .produce(draft -> draft.setId(1)
+                                       // All books associated with the bookStore will be deleted, and then this new record will be re-INSERTed.
+                                       .addIntoBooks(book -> book
+                                               .setName("jimmer from zero to hero")
+                                               .setEdition(5)
+                                               .setPrice(200.0)
+                                               .setTenant("a")
+                                       )
+                );
+        sqlClient.saveCommand(bookStoreForViolentlyReplace)
+                 .setAssociatedModeAll(AssociatedSaveMode.VIOLENTLY_REPLACE)
+                 .execute();
     }
 }

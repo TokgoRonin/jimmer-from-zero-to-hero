@@ -79,6 +79,7 @@ public interface Book {
      */
     @ManyToOne
     @JoinColumn(name = "store_id")
+    @OnDissociate(DissociateAction.DELETE)
     BookStore bookStore();
 
     /**
