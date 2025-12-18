@@ -42,7 +42,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            implicitSubquery();
+            complexFetcher();
         };
     }
 
@@ -821,5 +821,74 @@ public class Application {
                                      .select(table)
                                      .execute();
         logger.info("books2 : {}", books2);
+    }
+
+    /**
+     * Demonstrates the use of Fetcher in complex multi-table queries.
+     */
+    private void complexFetcher() {
+        logger.info("by default, the associated object only contains the id property");
+        BookFetcher fetcher1 = BookFetcher.$.allScalarFields()
+                                            .bookStore()
+                                            .authors();
+        Book bookBySimpleFetcher = sqlClient.findById(fetcher1, 1);
+        logger.info("bookBySimpleFetcher : {}", bookBySimpleFetcher);
+
+        logger.info("To fetch additional properties of an associated object, you must specify an Fetcher for it.");
+        BookFetcher fetcher2 = BookFetcher.$.allScalarFields()
+                                            .bookStore(BookStoreFetcher.$.name())
+                                            .authors(AuthorFetcher.$.firstName().lastName());
+        Book bookByComplexFetcher = sqlClient.findById(fetcher2, 1);
+        logger.info("bookByComplexFetcher : {}", bookByComplexFetcher);
+
+        // How Fetcher works in multi-table scenarios:
+        // 1. First, it queries the properties of the aggregate root.
+        // 2. Then, based on the association property definitions in the entity, it loads the associated objects, i.e., queries them by ID.
+        logger.info("Fetcher performs a structured query, which is different from the flat-data approach of traditional SQL queries.");
+        BookTable bookTable = BookTable.$;
+        // tuple, more aligned with the SQL way.
+        logger.info("Multi-table query, using a tuple to return flat data.");
+        var booksByTuple = sqlClient.createQuery(bookTable)
+                                    .where(bookTable.asTableEx().authors().firstName().eq("Alex"))
+                                    .select(
+                                            bookTable.id(),
+                                            bookTable.name(),
+                                            bookTable.edition(),
+                                            bookTable.price(),
+                                            bookTable.bookStore().id(),
+                                            bookTable.bookStore().name(),
+                                            bookTable.asTableEx().authors().id(),
+                                            bookTable.asTableEx().authors().firstName(),
+                                            bookTable.asTableEx().authors().lastName()
+                                    )
+                                    .execute();
+        logger.info("booksByTuple : {}", booksByTuple);
+
+        // In Jimmer, all query conditions apply to the aggregate root query. Associated objects are loaded only by the ID defined in the entity's association property.
+        // The only condition used for loading is the ID:
+        // - reference associations use the foreign key ID from the aggregate root,
+        // - while collection associations use the aggregate root's ID to query through a middle table.
+        // Therefore, this situation may occur: in an implicit subquery, even though a condition is specified for a collection association, the query result may contain other data.
+        List<Book> booksByFetcher = sqlClient.createQuery(bookTable)
+                                             .where(bookTable.authors(author -> author.firstName().eq("Alex")))
+                                             .select(bookTable.fetch(fetcher2))
+                                             .execute();
+        logger.info("booksByFetcher : {}", booksByFetcher);
+        // If you want the `authors` in the query result to also only include data where `firstName` is "Alex", you need to use the Fetcher's feature: property filters.
+        List<Book> booksByFieldFilter = sqlClient.createQuery(bookTable)
+                                                 .where(bookTable.authors(author -> author.firstName().eq("Alex")))
+                                                 .select(bookTable.fetch(
+                                                         BookFetcher.$.allScalarFields()
+                                                                      .bookStore(BookStoreFetcher.$.name())
+                                                                      .authors(AuthorFetcher.$.firstName().lastName(),
+                                                                              it -> it.filter(
+                                                                                      // Don't forget `args.where()`
+                                                                                      args -> args.where(args.getTable().firstName().eq("Alex"))
+                                                                              )
+                                                                      )
+
+                                                 ))
+                                                 .execute();
+        logger.info("booksByFieldFilter : {}", booksByFieldFilter);
     }
 }
