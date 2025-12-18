@@ -41,7 +41,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            chainedJoinAndJoinType();
+            dynamicJoin();
         };
     }
 
@@ -719,6 +719,23 @@ public class Application {
                  // Whereas `bookTable.bookStore().id()` represents the primary key `id` of the associated `book_store` table.
                  // .where(bookTable.bookStore().id().eq(1))
                  .select(bookTable)
+                 .execute();
+    }
+
+    /**
+     * Demonstrates dynamic joins in multi-table queries.
+     */
+    private void dynamicJoin() {
+        BookTable table = BookTable.$;
+        // Integrated with dynamic query conditions, a join is only performed when the query condition is valid.
+        sqlClient.createQuery(table)
+                 // No join will be generated here because `eqIf` ignores null and empty strings by default.
+                 .where(table.bookStore().id().eqIf(null))
+                 // A join will be generated here because 1 != null.
+                 .where(table.bookStore().id().eqIf(1))
+                 // A join will also be generated here because "MINING".equalsIgnoreCase("mining") is true.
+                 .where(table.bookStore().name().eqIf("MINING".equalsIgnoreCase("mining"), "MAINNING"))
+                 .select(table)
                  .execute();
     }
 }
