@@ -2,12 +2,15 @@ package com.tokgoronin.advancestarter;
 
 import com.tokgoronin.advancestarter.entity.Author;
 import com.tokgoronin.advancestarter.entity.AuthorDraft;
+import com.tokgoronin.advancestarter.entity.AuthorProps;
 import com.tokgoronin.advancestarter.entity.AuthorTable;
 import jakarta.annotation.Resource;
+import org.babyfish.jimmer.DraftObjects;
 import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.ast.mutation.DeleteResult;
 import org.babyfish.jimmer.sql.ast.mutation.SaveMode;
 import org.babyfish.jimmer.sql.ast.mutation.SimpleSaveResult;
+import org.babyfish.jimmer.sql.exception.SaveException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
@@ -35,7 +38,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            singleTableCRUD();
+            saveMode();
         };
     }
 
@@ -98,5 +101,73 @@ public class Application {
         // Method 2: Using a delete command (by ID)
         DeleteResult deleteResult = sqlClient.deleteById(Author.class, 1);
         logger.info("deleteResult: {}", deleteResult);
+    }
+
+    /**
+     * Demonstrates various save modes for aggregate roots.
+     */
+    private void saveMode() {
+        Author author1 = AuthorDraft.$
+                .produce(draft -> draft
+                        .setFirstName("John")
+                        .setLastName("Willan")
+                        .setGender("M")
+                        .setCreatedTime(LocalDateTime.now())
+                        .setModifiedTime(LocalDateTime.now())
+                );
+
+        // INSERT_ONLY: Always generates an INSERT statement.
+        logger.info("SaveMode.INSERT_ONLY    =================================");
+        SimpleSaveResult<Author> insertOnlyResult = sqlClient.saveCommand(author1).setMode(SaveMode.INSERT_ONLY).execute();
+        int id1 = insertOnlyResult.getModifiedEntity().id();
+        sqlClient.deleteById(Author.class, id1);
+
+        // UPDATE_ONLY: Always generates an UPDATE statement.
+        logger.info("SaveMode.UPDATE_ONLY    =================================");
+        sqlClient.saveCommand(author1).setMode(SaveMode.UPDATE_ONLY).execute();
+
+        // UPSERT: First, checks if an ID or key is provided. Then, generates a SELECT statement to check for data existence.
+        // If the data exists, it generates an UPDATE statement; otherwise, it generates an INSERT statement.
+        logger.info("SaveMode.UPSERT    =================================");
+        // First UPSERT: data does not exist, so an INSERT is generated.
+        SimpleSaveResult<Author> upsertResult = sqlClient.saveCommand(author1).setMode(SaveMode.UPSERT).execute();
+        int id3 = upsertResult.getModifiedEntity().id();
+        // Second UPSERT: data now exists, so an UPDATE is generated.
+        sqlClient.saveCommand(author1).execute();
+
+        // Manually unload the two key properties.
+        Author authorWithoutIdAndKey = AuthorDraft.$.produce(author1, draft -> {
+            DraftObjects.unload(draft, AuthorProps.FIRST_NAME);
+            DraftObjects.unload(draft, AuthorProps.LAST_NAME);
+        });
+        try {
+            // When saving an object with neither an ID nor a key, UPSERT mode considers it invalid and throws an exception.
+            sqlClient.saveCommand(authorWithoutIdAndKey).execute();
+        } catch (SaveException.NeitherIdNorKey e) {
+            logger.error("save author neither id nor key, msg: {}", e.getMessage(), e);
+        }
+        sqlClient.deleteById(Author.class, id3);
+
+        // INSERT_IF_ABSENT: A variant of UPSERT. It inserts if the data does not exist; otherwise, it does nothing.
+        logger.info("SaveMode.INSERT_IF_ABSENT    =================================");
+        // First time: data does not exist, so an INSERT is generated.
+        int id4 = sqlClient.saveCommand(author1).setMode(SaveMode.INSERT_IF_ABSENT).execute().getModifiedEntity().id();
+        // Second time: data exists, so it does nothing.
+        sqlClient.saveCommand(author1).setMode(SaveMode.INSERT_IF_ABSENT).execute();
+        sqlClient.deleteById(Author.class, id4);
+
+        // NON_IDEMPOTENT_UPSERT: A non-idempotent variant of UPSERT.
+        // The difference is that UPSERT considers an object without an ID or key as invalid and throws SaveException.NeitherIdNorKey.
+        // In contrast, NON_IDEMPOTENT_UPSERT considers such an object valid and always performs an INSERT.
+        logger.info("SaveMode.NON_IDEMPOTENT_UPSERT    =================================");
+        int id5 = sqlClient.saveCommand(author1).setMode(SaveMode.NON_IDEMPOTENT_UPSERT).execute().getModifiedEntity().id();
+        sqlClient.deleteById(Author.class, id5);
+        // With neither an ID nor a key, NON_IDEMPOTENT_UPSERT will unconditionally perform an INSERT.
+        // How the database handles this (e.g., potential constraint violations) is not Jimmer's concern.
+        try {
+            sqlClient.saveCommand(authorWithoutIdAndKey).setMode(SaveMode.NON_IDEMPOTENT_UPSERT).execute();
+        } catch (Exception e) {
+            logger.error("SaveMode.NON_IDEMPOTENT_UPSERT save author neither id nor key, msg: {}", e.getMessage(), e);
+        }
     }
 }
