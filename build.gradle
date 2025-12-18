@@ -5,7 +5,10 @@ plugins {
 }
 
 ext {
-    jimmerVersion = "0.9.117"
+    jimmerVersion = '0.9.117'
+    postgresqlVersion = '42.7.7'
+    slf4jVersion = '1.7.32'
+    logbackVersion = '1.5.13'
 }
 
 allprojects {
