@@ -41,7 +41,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            dynamicJoin();
+            optimizeTableJoin();
         };
     }
 
@@ -735,6 +735,21 @@ public class Application {
                  .where(table.bookStore().id().eqIf(1))
                  // A join will also be generated here because "MINING".equalsIgnoreCase("mining") is true.
                  .where(table.bookStore().name().eqIf("MINING".equalsIgnoreCase("mining"), "MAINNING"))
+                 .select(table)
+                 .execute();
+    }
+
+    /**
+     * Demonstrates table join optimization in multi-table queries.
+     */
+    private void optimizeTableJoin() {
+        BookTable table = BookTable.$;
+        // This query uses `table.bookStore()` twice, representing two joins.
+        // However, Jimmer automatically optimizes table joins, and the actual generated SQL has only one join.
+        // So feel free to use joins; Jimmer will handle the optimization.
+        sqlClient.createQuery(table)
+                 .where(table.bookStore().id().eq(1))
+                 .where(table.bookStore().name().eq("MINING"))
                  .select(table)
                  .execute();
     }
