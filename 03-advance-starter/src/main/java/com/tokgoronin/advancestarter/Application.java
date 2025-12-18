@@ -3,6 +3,7 @@ package com.tokgoronin.advancestarter;
 import com.tokgoronin.advancestarter.entity.*;
 import jakarta.annotation.Resource;
 import org.babyfish.jimmer.DraftObjects;
+import org.babyfish.jimmer.sql.DissociateAction;
 import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.ast.Expression;
 import org.babyfish.jimmer.sql.ast.mutation.AssociatedSaveMode;
@@ -42,7 +43,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            complexFetcher();
+            complexDelete();
         };
     }
 
@@ -890,5 +891,50 @@ public class Application {
                                                  ))
                                                  .execute();
         logger.info("booksByFieldFilter : {}", booksByFieldFilter);
+    }
+
+    /**
+     * Demonstrates multi-table deletion using dissociation modes.
+     */
+    private void complexDelete() {
+        // For multi-table deletion, Jimmer provides 5 dissociation modes for associated objects.
+        // Note: Dissociation modes only work for reference associations based on foreign keys; they do not apply to collection associations based on middle tables.
+        // Static configuration: Use the @OnDissociate annotation directly in the entity.
+        // Dynamic configuration: Use the setDissociateAction() method in deleteCommand to override the static configuration in the entity.
+        // Note: The entity type for deleteCommand can be arbitrary, but the parameter for setDissociateAction must be a reference association property based on a foreign key.
+        // In the example below, deletion can be initiated from either BookStore or Book.
+        try {
+            // NONE: The default mode when no dissociation mode is specified. If there is no global configuration, it is equivalent to CHECK.
+            // At this point, it is equivalent to this shorthand form.
+            // sqlClient.deleteById(BookStore.class, 1);
+            sqlClient.getEntities().deleteCommand(BookStore.class, 1).execute();
+            // CHECK: If the current aggregate root object has any associated data, an exception is thrown to prevent deletion.
+            sqlClient.getEntities()
+                     .deleteCommand(BookStore.class, 1)
+                     // The first parameter of this method must be a reference association property based on a foreign key.
+                     .setDissociateAction(BookProps.BOOK_STORE, DissociateAction.CHECK)
+                     // Changing it to BookStoreProps.BOOKS will cause an error. Even using BookStoreProps.BOOKS.unwrap() will only pass compilation but will throw an exception at runtime.
+                     // .setDissociateAction(BookStoreProps.BOOKS.unwrap(), DissociateAction.CHECK)
+                     .execute();
+        } catch (SaveException.CannotDissociateTarget e) {
+            logger.error("SaveException.CannotDissociateTarget: {}", e.getMessage(), e);
+        }
+        // LAX: Jimmer itself does nothing; cascade deletion is controlled by the database. This only works for fake foreign keys; in other scenarios, it is equivalent to CHECK.
+        sqlClient.getEntities()
+                 .deleteCommand(BookStore.class, 1)
+                 .setDissociateAction(BookProps.BOOK_STORE, DissociateAction.LAX)
+                 .execute();
+        // SET_NULL: Sets the foreign key of the associated object to NULL, then deletes the aggregate root object.
+        // Note that this scenario requires that the reference association property must be nullable, and the foreign key in the database must also be nullable.
+        sqlClient.getEntities()
+                 .deleteCommand(BookStore.class, 1)
+                 // Sets the `store_id` of the `book` table to null. This requires the foreign key in the database to be nullable, and the `bookStore` property in the entity to also be nullable.
+                 .setDissociateAction(BookProps.BOOK_STORE, DissociateAction.SET_NULL)
+                 .execute();
+        // DELETE: Deletes the aggregate root object and also deletes the associated objects.
+        sqlClient.getEntities()
+                 .deleteCommand(BookStore.class, 1)
+                 .setDissociateAction(BookProps.BOOK_STORE, DissociateAction.DELETE)
+                 .execute();
     }
 }
