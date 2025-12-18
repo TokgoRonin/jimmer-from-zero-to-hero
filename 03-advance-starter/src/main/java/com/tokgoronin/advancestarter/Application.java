@@ -7,6 +7,7 @@ import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.ast.mutation.DeleteResult;
 import org.babyfish.jimmer.sql.ast.mutation.SaveMode;
 import org.babyfish.jimmer.sql.ast.mutation.SimpleSaveResult;
+import org.babyfish.jimmer.sql.ast.tuple.Tuple6;
 import org.babyfish.jimmer.sql.exception.SaveException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,7 +36,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            dynamicWhere();
+            tupleAndFetcher();
         };
     }
 
@@ -213,6 +214,81 @@ public class Application {
         sqlClient.createQuery(bookStoreTable)
                  .whereIf(name != null, () -> bookStoreTable.name().eq(name))
                  .select(bookStoreTable)
+                 .execute();
+    }
+
+    /**
+     * Demonstrates tuple mode and Fetcher.
+     */
+    private void tupleAndFetcher() {
+        AuthorTable table = AuthorTable.$;
+        // Method 1: Tuple mode
+        // `select tuple` is more aligned with SQL syntax, but has poor readability.
+        List<Tuple6<Integer, String, String, String, LocalDateTime, LocalDateTime>> selectByTuple =
+                sqlClient.createQuery(table)
+                         .where(table.id().eq(1))
+                         .select(
+                                 table.id(),
+                                 table.firstName(),
+                                 table.lastName(),
+                                 table.gender(),
+                                 table.createdTime(),
+                                 table.modifiedTime()
+                         )
+                         .execute();
+        logger.info("selectByTuple: {}", selectByTuple);
+        // To convert it into a readable object, you need to handle it manually.
+        List<Author> tupleToList = selectByTuple.stream()
+                                                .map(tuple -> AuthorDraft.$
+                                                        .produce(draft -> draft
+                                                                .setId(tuple.get_1())
+                                                                .setFirstName(tuple.get_2())
+                                                                .setLastName(tuple.get_3())
+                                                                .setGender(tuple.get_4())
+                                                                .setCreatedTime(tuple.get_5())
+                                                                .setModifiedTime(tuple.get_6())
+                                                        )).toList();
+        logger.info("tupleToList: {}", tupleToList);
+
+        // Method 2: Fetcher, which has excellent readability and is convenient to use.
+        List<Author> selectByFetcher = sqlClient.createQuery(table)
+                                                .where(table.id().eq(1))
+                                                .select(
+                                                        table.fetch(
+                                                                // With Fetcher, the 'id' property is mandatory and implicit. Besides that, you can specify any properties you want to fetch, and they will be automatically encapsulated into an entity type.
+                                                                AuthorFetcher.$.firstName().lastName().gender().createdTime().modifiedTime()
+                                                        )
+                                                )
+                                                .execute();
+        // The above query is equivalent to:
+        // sqlClient.findById(Author.class, 1);
+        logger.info("selectByFetcher: {}", selectByFetcher);
+        // Combined with its dynamic nature, you can just specify the properties you want, eliminating the need for numerous DTO types.
+        Author author = sqlClient.createQuery(table)
+                                 .where(table.id().eq(1))
+                                 .select(
+                                         table.fetch(
+                                                 // Here, createdTime and modifiedTime are not fetched.
+                                                 AuthorFetcher.$.firstName().lastName().gender()
+                                         )
+                                 )
+                                 .fetchOne();
+        logger.info("author: {}", author);
+        // The above query is equivalent to:
+        // AuthorFetcher authorFetcher = AuthorFetcher.$.firstName().lastName().gender();
+        // Author byId = sqlClient.findById(authorFetcher, 1);
+
+        // Even though `select` supports a maximum of 9 columns, these 9 columns can be arbitrarily complex objects.
+        // For example, the following query selects two columns:
+        // the first is 'id',
+        // and the second is an object fetched using a Fetcher, containing 'id', 'firstName', and 'lastName'.
+        // Therefore, `select` can actually handle any number of columns.
+        sqlClient.createQuery(table)
+                 .where(table.id().eq(1))
+                 .select(
+                         table.id(),
+                         table.fetch(AuthorFetcher.$.firstName().lastName())
+                 )
                  .execute();
     }
 }
