@@ -1,5 +1,13 @@
 package com.tokgoronin;
 
+import com.tokgoronin.entity.Author;
+import org.babyfish.jimmer.sql.JSqlClient;
+import org.babyfish.jimmer.sql.dialect.PostgresDialect;
+import org.babyfish.jimmer.sql.runtime.ConnectionManager;
+import org.babyfish.jimmer.sql.runtime.Executor;
+import org.babyfish.jimmer.sql.runtime.SqlFormatter;
+
+import javax.sql.DataSource;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -14,8 +22,36 @@ public class Main {
     private static final String USERNAME = "postgres";
     private static final String PASSWORD = "postgres";
 
-    public static void main(String[] args) throws ClassNotFoundException {
+    public static void main(String[] args) throws ClassNotFoundException, SQLException {
         initDatabase();
+
+        try (
+                Connection connection = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD)
+        ) {
+            // Create the SqlClient using a Builder. Java developers should use JSqlClient,
+            // while Kotlin developers should use KSqlClient. The two cannot be mixed.
+            JSqlClient sqlClient = JSqlClient
+                    .newBuilder()
+                    // Step 1: Jimmer's design philosophy is to avoid strong coupling with any framework;
+                    // therefore, it does not manage database connections itself.
+                    // In this example, we use ConnectionManager.singleConnectionManager() to supply the connection.
+                    // However, DO NOT use this in a real-world project, as it can quickly lead to connection pool exhaustion.
+                    // In a Spring Boot project, we would typically use a managed DataSource.
+                    .setConnectionManager(ConnectionManager.singleConnectionManager(connection))
+                    // Step 2: Set the database dialect to ensure correct SQL statement generation.
+                    // You can confirm all database dialects supported by Jimmer built-in by looking at the implementation class of org.babyfish.jimmer.sql.dialect.Dialect.
+                    .setDialect(new PostgresDialect())
+                    // The following are optional configurations.
+                    // Log executed SQL statements to the console.
+                    .setExecutor(Executor.log())
+                    // Format the SQL logs for better readability.
+                    .setSqlFormatter(SqlFormatter.PRETTY)
+                    .build();
+
+            // After the SqlClient is created, its usage is identical. Therefore, to simplify configuration, subsequent lessons will use the '03' Spring Boot module.
+            Author author = sqlClient.findById(Author.class, 1);
+            System.out.println("author = " + author);
+        }
     }
 
     public static void initDatabase() throws ClassNotFoundException {
