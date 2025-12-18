@@ -39,7 +39,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            andOrNot();
+            complexSave();
         };
     }
 
@@ -405,5 +405,58 @@ public class Application {
                  .where(not(bookTable.price().ge(80.0)))
                  .select(bookTable)
                  .execute();
+    }
+
+    /**
+     * Demonstrates saving data across multiple tables.
+     */
+    private void complexSave() {
+        // CREATE
+        // When saving a BookStore, also save its associated Books.
+        // Method 1: Starting from BookStore
+        BookStore bookStore1 = BookStoreDraft.$.produce(draft -> draft
+                .setName("book store 3")
+                .addIntoBooks(bookDraft -> bookDraft
+                        .setName("jimmer from zero to hero")
+                        .setEdition(1)
+                        .setPrice(100.0)
+                        .setTenant("a")
+                )
+                .addIntoBooks(bookDraft -> bookDraft
+                        .setName("jimmer from zero to hero")
+                        .setEdition(2)
+                        .setPrice(99.0)
+                        .setTenant("a")
+                )
+        );
+        sqlClient.saveCommand(bookStore1).execute();
+        // Equivalent to:
+        // sqlClient.getEntities()
+        //          .saveCommand(bookStore1)
+        //          .setMode(SaveMode.UPSERT)
+        //          .setAssociatedModeAll(AssociatedSaveMode.REPLACE)
+        //          .execute();
+
+        // Method 2: Starting from Book
+        Book book1 = BookDraft.$.produce(draft -> draft
+                .setName("jimmer from zero to hero")
+                .setEdition(3)
+                .setPrice(100.0)
+                .setTenant("a")
+                .applyBookStore(bookStoreDraft -> bookStoreDraft.setName("book store 4"))
+        );
+        Book book2 = BookDraft.$.produce(draft -> draft
+                .setName("jimmer from zero to hero")
+                .setEdition(4)
+                .setPrice(100.0)
+                .setTenant("a")
+                .applyBookStore(bookStoreDraft -> bookStoreDraft.setName("book store 4"))
+        );
+        List<Book> bookList = List.of(book1, book2);
+        sqlClient.saveEntitiesCommand(bookList).execute();
+        
+        // Both methods can achieve the goal. In real business scenarios, you should choose the appropriate method flexibly.
+        // For example, a common scenario is to save all of a user's tags when saving the user entity.
+        // Although both methods work, using the user as the aggregate root is more aligned with the business logic.
     }
 }
