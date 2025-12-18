@@ -3,9 +3,9 @@ package com.tokgoronin.advancestarter;
 import com.tokgoronin.advancestarter.entity.*;
 import jakarta.annotation.Resource;
 import org.babyfish.jimmer.DraftObjects;
-import org.babyfish.jimmer.sql.DissociateAction;
 import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.ast.mutation.AssociatedSaveMode;
+import org.babyfish.jimmer.sql.JoinType;
 import org.babyfish.jimmer.sql.ast.mutation.DeleteResult;
 import org.babyfish.jimmer.sql.ast.mutation.SaveMode;
 import org.babyfish.jimmer.sql.ast.mutation.SimpleSaveResult;
@@ -41,7 +41,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            associatedMode();
+            chainedJoinAndJoinType();
         };
     }
 
@@ -599,6 +599,126 @@ public class Application {
                 );
         sqlClient.saveCommand(bookStoreForViolentlyReplace)
                  .setAssociatedModeAll(AssociatedSaveMode.VIOLENTLY_REPLACE)
+                 .execute();
+    }
+
+    /**
+     * Demonstrates multi-table queries using chained joins and different join types.
+     */
+    private void chainedJoinAndJoinType() {
+        BookTable bookTable = BookTable.$;
+        // BookStoreTable bookStoreTable = BookStoreTable.$;
+        // All associations must be configured as association properties in the entity.
+        // Jimmer does not provide explicit joins (except weakjoin, which is not discussed here).
+        // Example: The following join on does not exist
+        // sqlClient.createQuery(bookTable)
+        //         .join(bookStoreTable)
+        //         .on(bookTable.bookStoreId().eq(bookStoreTable.id()));
+
+        // In Jimmer, chained joins can be used in many places, not just in `where` and `select` clauses.
+        logger.info("join by where");
+        sqlClient.createQuery(bookTable)
+                 // `bookTable.bookStore()` is a chained join, representing a join from the `book` table to the `book_store` table.
+                 // By default, the generated SQL is: `book join book_store on book.store_id = book_store.id`.
+                 // Note: A `join` is not always generated.
+                 // This is because Jimmer checks the entity configuration to determine whether the association uses a real or a fake foreign key in the database.
+                 // Real foreign key: `book.store_id` is equal to `book_store.id`, a consistency guaranteed by the database. In this case, Jimmer will not generate a join, but will directly use `book.store_id`.
+                 // Fake foreign key: `book.store_id` is not guaranteed to be equal to `book_store.id`. Jimmer will always generate a join statement.
+                 // You can add `@JoinColumn(name = "store_id", foreignKeyType = ForeignKeyType.FAKE)` to the `bookStore` association in the `Book` entity,
+                 // and modify the database to remove the real foreign key, then observe the change in the generated SQL.
+                 // On a Table type, you can directly access reference associations, but not collection associations.
+                 .where(bookTable.bookStore().id().eq(1))
+                 // Using any property other than a foreign key or primary key will definitely generate a join statement
+                 // .where(bookTable.bookStore().name().eq("MAINING"))
+                 // `book` and `author` have a many-to-many association, it is collection associations. You must use `asTableEx()` before you can join to `authors()`.
+                 // .where(bookTable.asTableEx().authors().id().eq(1))
+                 .select(
+                         bookTable.id(),
+                         bookTable.name(),
+                         bookTable.edition(),
+                         bookTable.price()
+                 )
+                 .execute();
+
+        logger.info("join by select");
+        sqlClient.createQuery(bookTable)
+                 .select(
+                         bookTable.id(),
+                         bookTable.name(),
+                         bookTable.edition(),
+                         bookTable.price(),
+                         // Joins can also be used in the `select` clause.
+                         bookTable.bookStore().id()
+                 )
+                 .execute();
+
+        logger.info("collection association potential pagination security issues");
+        // Prerequisite: The count we are interested in is the count of the aggregate root.
+        var query = sqlClient.createQuery(bookTable)
+                             .where(bookTable.id().eq(1))
+                             .select(
+                                     bookTable.id(),
+                                     bookTable.name(),
+                                     bookTable.edition(),
+                                     bookTable.price(),
+                                     // `book` and `author` have a many-to-many association, it is collection associations.
+                                     // You must use `asTableEx()` before you can join to `authors()`.
+                                     bookTable.asTableEx().authors().id(),
+                                     bookTable.asTableEx().authors().firstName(),
+                                     bookTable.asTableEx().authors().lastName()
+                             );
+        long count = query.fetchUnlimitedCount();
+        // Theoretically, for the aggregate root `book`, the count should be 1.
+        logger.info("count = {}", count);
+        var booksByTuple3 = query.execute();
+        logger.info("booksByTuple3 : {}", booksByTuple3);
+
+        // Using a Fetcher avoids pagination security issues.
+        logger.info("there are no pagination security issues using Fetcher");
+        var queryByFetcher = sqlClient.createQuery(bookTable)
+                                      .where(bookTable.id().eq(1))
+                                      .select(bookTable.fetch(
+                                              BookFetcher.$.name().edition().price()
+                                                           .authors(AuthorFetcher.$.firstName().lastName())
+                                      ));
+        long countByFetcher = queryByFetcher.fetchUnlimitedCount();
+        logger.info("countByFetcher : {}", countByFetcher);
+        List<Book> booksByFetcher = queryByFetcher.execute();
+        logger.info("booksByFetcher : {}", booksByFetcher);
+
+
+        logger.info("4 types of join");
+        // INNER JOIN
+        List<Book> booksByInnerJoin = sqlClient.createQuery(bookTable)
+                                               .where(bookTable.bookStore(JoinType.INNER).id().eq(1))
+                                               .select(bookTable)
+                                               .execute();
+        logger.info("booksByInnerJoin : {}", booksByInnerJoin);
+        // LEFT JOIN
+        List<Book> booksByLeftJoin = sqlClient.createQuery(bookTable)
+                                              .where(bookTable.bookStore(JoinType.LEFT).id().eq(1))
+                                              .select(bookTable)
+                                              .execute();
+        logger.info("booksByLeftJoin : {}", booksByLeftJoin);
+        // RIGHT JOIN
+        List<Book> booksByRightJoin = sqlClient.createQuery(bookTable)
+                                               .where(bookTable.bookStore(JoinType.RIGHT).id().eq(1))
+                                               .select(bookTable)
+                                               .execute();
+        logger.info("booksByRightJoin : {}", booksByRightJoin);
+        // FULL JOIN
+        List<Book> booksByFullJoin = sqlClient.createQuery(bookTable)
+                                              .where(bookTable.bookStore(JoinType.FULL).id().eq(1))
+                                              .select(bookTable)
+                                              .execute();
+        logger.info("booksByFullJoin : {}", booksByFullJoin);
+
+        sqlClient.createQuery(bookTable)
+                 // With a fake foreign key, `bookTable.bookStoreId()` represents the fake foreign key column `store_id` in the current `book` table.
+                 .where(bookTable.bookStoreId().eq(1))
+                 // Whereas `bookTable.bookStore().id()` represents the primary key `id` of the associated `book_store` table.
+                 // .where(bookTable.bookStore().id().eq(1))
+                 .select(bookTable)
                  .execute();
     }
 }
