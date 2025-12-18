@@ -4,6 +4,7 @@ import com.tokgoronin.advancestarter.entity.*;
 import jakarta.annotation.Resource;
 import org.babyfish.jimmer.DraftObjects;
 import org.babyfish.jimmer.sql.JSqlClient;
+import org.babyfish.jimmer.sql.ast.Expression;
 import org.babyfish.jimmer.sql.ast.mutation.AssociatedSaveMode;
 import org.babyfish.jimmer.sql.JoinType;
 import org.babyfish.jimmer.sql.ast.mutation.DeleteResult;
@@ -41,7 +42,7 @@ public class Application {
     @Bean
     ApplicationRunner applicationRunner() {
         return args -> {
-            optimizeTableJoin();
+            subQuery();
         };
     }
 
@@ -752,5 +753,38 @@ public class Application {
                  .where(table.bookStore().name().eq("MINING"))
                  .select(table)
                  .execute();
+    }
+
+    /**
+     * Demonstrates the use of subqueries in multi-table queries.
+     */
+    private void subQuery() {
+        BookTable table = BookTable.$;
+
+        // Single-column subquery
+        List<Book> books1 = sqlClient.createQuery(table)
+                                     .where(
+                                             table.edition().eq(
+                                                     sqlClient.createSubQuery(table)
+                                                              .select(table.edition().max())
+                                                     // Subqueries do not need to end with .execute()
+                                             )
+                                     )
+                                     .select(table)
+                                     .execute();
+        // Multiple-column subquery
+        List<Book> books2 = sqlClient.createQuery(table)
+                                     // Java does not have a native tuple type, so we use Jimmer's `Expression.tuple()`.
+                                     // This simulated tuple supports a maximum of 9 columns.
+                                     .where(Expression.tuple(table.name(), table.edition())
+                                                      .in(
+                                                              sqlClient.createSubQuery(table)
+                                                                       .groupBy(table.name())
+                                                                       .select(table.name(), table.edition().max())
+                                                              // Subqueries do not need to end with .execute()
+                                                      )
+                                     )
+                                     .select(table)
+                                     .execute();
     }
 }
