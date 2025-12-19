@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/jimmer_from_zero_to_hero?currentSchema=public
+    username: postgres
+    password: postgres
+  # For demonstration purposes, the database will be initialized every time the application starts.
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:sql/schema.sql
+      data-locations: classpath:sql/data.sql
+
+jimmer:
+  show-sql: true
+  pretty-sql: true
+  dialect: org.babyfish.jimmer.sql.dialect.PostgresDialect
