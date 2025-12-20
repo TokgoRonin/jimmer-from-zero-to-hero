@@ -32,7 +32,8 @@ create table if not exists public.t_book
     store_id      int            not null,
     tenant        text           not null default 'a',
     created_time  timestamp      not null default current_timestamp,
-    modified_time timestamp      not null default current_timestamp
+    modified_time timestamp      not null default current_timestamp,
+    "order"       int            not null default 0
 );
 alter table public.t_book
     add constraint business_key_book unique (name, edition);

@@ -5,45 +5,61 @@ import org.babyfish.jimmer.sql.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// Given the entity type is Book, what is the database table name derived via tableName()?
+/**
+ * If the name derived by the naming strategy is inconsistent with the name in the database,
+ * you can manually specify the actual name using these annotations.
+ * <p>
+ * {@code @Table} is used to specify the table name.
+ */
+@Table(name = "t_book")
 @Entity
 public interface Book {
 
     @Id
-    // Given the ID generation strategy uses a database sequence, what is the sequence name derived via sequenceName()?
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    // @Column is used to specify the column name
+    @Column(name = "id")
     int id();
 
-    // Given the property is name, what is the column name derived via columnName()?
     @Key
     String name();
 
-    // Given the property is edition, what is the column name derived via columnName()?
     @Key
     int edition();
 
-    // Given the property is price, what is the column name derived via columnName()?
     double price();
 
-    // Given the property is tenant, what is the column name derived via columnName()?
     String tenant();
 
-    // Given the property is createdTime, what is the column name derived via columnName()?
     LocalDateTime createdTime();
 
-    // Given the property is modifiedTime, what is the column name derived via columnName()?
     LocalDateTime modifiedTime();
 
-    // Given this is a reference association property based on a foreign key, what is the foreign key column name derived via foreignKeyColumnName()?
+    // If the property name uses SQL reserved keyword, then you must use delimited identifiers.
+    // For example: in the PostgreSQL database is ""
+    @Column(name = "\"order\"")
+    int order();
+
     @ManyToOne
-    @JoinColumn(name = "store_id")
+    @JoinColumn(
+            // Foreign key column name in the current table
+            name = "store_id",
+            // Primary key column name in the referenced table
+            // Note: Jimmer only supports foreign keys pointing to primary keys, not other columns.
+            // Therefore, only the primary key column name can be specified here.
+            // Writing other column names will not cause compilation errors but will throw an exception at runtime.
+            referencedColumnName = "id"
+    )
     BookStore bookStore();
 
-    // Given this is a collection association property based on a middle table
-    // 1. What is the middle table name derived via middleTableName()?
-    // 2. What is the foreign key column name in the middle table pointing to the current table, derived via middleTableBackRefColumnName()?
-    // 3. What is the foreign key column name in the middle table pointing to the target table, derived via middleTableTargetRefColumnName()?
     @ManyToMany
-    @JoinTable(name = "book_author_mapping")
+    @JoinTable(
+            // Name of the join table
+            name = "book_author_mapping",
+            // Foreign key column name pointing from the join table to the current table
+            joinColumnName = "book_id",
+            // Foreign key column name pointing from the join table to the referenced table
+            inverseJoinColumnName = "author_id"
+    )
     List<Author> authors();
 }
