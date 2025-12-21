@@ -1,8 +1,8 @@
-insert into public.t_book_store(id, name, created_time, modified_time)
+insert into public.book_store(id, name, created_time, modified_time)
 values (1, 'O''REILLY', current_timestamp, current_timestamp),
        (2, 'MANNING', current_timestamp, current_timestamp);
 
-insert into public.t_book(id, name, edition, price, store_id, tenant, created_time, modified_time)
+insert into public.book(id, name, edition, price, store_id, tenant, created_time, modified_time)
 values (1, 'Learning GraphQL', 1, 50, 1, 'a', current_timestamp, current_timestamp),
        (2, 'Learning GraphQL', 2, 55, 1, 'b', current_timestamp, current_timestamp),
        (3, 'Learning GraphQL', 3, 51, 1, 'a', current_timestamp, current_timestamp),
@@ -19,14 +19,14 @@ values (1, 'Learning GraphQL', 1, 50, 1, 'a', current_timestamp, current_timesta
        (11, 'GraphQL in Action', 2, 81, 2, 'a', current_timestamp, current_timestamp),
        (12, 'GraphQL in Action', 3, 80, 2, 'b', current_timestamp, current_timestamp);
 
-insert into public.t_author(id, first_name, last_name, gender, created_time, modified_time)
+insert into public.author(id, first_name, last_name, gender, created_time, modified_time)
 values (1, 'Eve', 'Procello', 'F', current_timestamp, current_timestamp),
        (2, 'Alex', 'Banks', 'M', current_timestamp, current_timestamp),
        (3, 'Dan', 'Vanderkam', 'M', current_timestamp, current_timestamp),
        (4, 'Boris', 'Cherny', 'M', current_timestamp, current_timestamp),
        (5, 'Samer', 'Buna', 'M', current_timestamp, current_timestamp);
 
-insert into public.t_book_author_mapping(book_id, author_id)
+insert into public.book_author_mapping(book_id, author_id)
 values (1, 1),
        (2, 1),
        (3, 1),
@@ -76,7 +76,7 @@ values (1, 'Home', null, current_timestamp, current_timestamp),
 
 -- In the PostgreSQL database, if the ID has been specified when inserting data,
 -- PostgreSQL will not automatically update the sequence value, so use the following SQL to update the sequence value.
-SELECT setval(pg_get_serial_sequence('t_book', 'id'), (SELECT MAX(id) FROM t_book));
-SELECT setval(pg_get_serial_sequence('t_author', 'id'), (SELECT MAX(id) FROM t_author));
-SELECT setval(pg_get_serial_sequence('t_book_store', 'id'), (SELECT MAX(id) FROM t_book_store));
+SELECT setval(pg_get_serial_sequence('book', 'id'), (SELECT MAX(id) FROM book));
+SELECT setval(pg_get_serial_sequence('author', 'id'), (SELECT MAX(id) FROM author));
+SELECT setval(pg_get_serial_sequence('book_store', 'id'), (SELECT MAX(id) FROM book_store));
 SELECT setval(pg_get_serial_sequence('tree_node', 'node_id'), (SELECT MAX(node_id) FROM tree_node));

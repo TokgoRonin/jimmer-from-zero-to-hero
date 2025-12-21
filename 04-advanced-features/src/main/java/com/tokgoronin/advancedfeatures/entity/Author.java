@@ -1,12 +1,12 @@
 package com.tokgoronin.advancedfeatures.entity;
 
+import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
 import org.babyfish.jimmer.sql.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-public interface Author {
+public interface Author extends BaseTime {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,10 +19,6 @@ public interface Author {
     String lastName();
 
     String gender();
-
-    LocalDateTime createdTime();
-
-    LocalDateTime modifiedTime();
 
     @ManyToMany(mappedBy = "authors")
     List<Book> books();

@@ -1,12 +1,13 @@
 package com.tokgoronin.advancedfeatures.entity;
 
+import com.tokgoronin.advancedfeatures.entity.base.BaseTenant;
+import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
 import org.babyfish.jimmer.sql.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-public interface Book {
+public interface Book extends BaseTime, BaseTenant {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,17 +21,10 @@ public interface Book {
 
     double price();
 
-    String tenant();
-
-    LocalDateTime createdTime();
-
-    LocalDateTime modifiedTime();
-
     @ManyToOne
     @JoinColumn(name = "store_id")
     BookStore bookStore();
 
     @ManyToMany
-    @JoinTable(name = "book_author_mapping")
     List<Author> authors();
 }

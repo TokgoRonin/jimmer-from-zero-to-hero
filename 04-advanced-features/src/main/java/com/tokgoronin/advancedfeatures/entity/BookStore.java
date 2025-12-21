@@ -1,13 +1,13 @@
 package com.tokgoronin.advancedfeatures.entity;
 
+import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
 import org.babyfish.jimmer.sql.*;
 import org.jetbrains.annotations.Nullable;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
-public interface BookStore {
+public interface BookStore extends BaseTime {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -18,10 +18,6 @@ public interface BookStore {
 
     @Nullable
     String website();
-
-    LocalDateTime createdTime();
-
-    LocalDateTime modifiedTime();
 
     @OneToMany(mappedBy = "bookStore")
     List<Book> books();
