@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: interceptor-with-context
+    active: tenant-filter
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://localhost:5432/jimmer_from_zero_to_hero?currentSchema=public
