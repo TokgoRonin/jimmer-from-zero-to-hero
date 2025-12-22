@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: tenant-filter
+    active: fake-foreign-key
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://localhost:5432/jimmer_from_zero_to_hero?currentSchema=public
@@ -18,3 +18,5 @@ jimmer:
   pretty-sql: true
   dialect: org.babyfish.jimmer.sql.dialect.PostgresDialect
 #  database-validation-mode: error
+#  is-foreign-key-enabled-by-default: true
+#  default-reference-fetch-type: join_always
