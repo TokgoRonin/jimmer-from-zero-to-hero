@@ -1,13 +1,13 @@
 package com.tokgoronin.advancedfeatures.filter;
 
-import com.tokgoronin.advancedfeatures.entity.Book;
-import com.tokgoronin.advancedfeatures.entity.BookFetcher;
-import com.tokgoronin.advancedfeatures.entity.BookTable;
+import com.tokgoronin.advancedfeatures.entity.*;
 import jakarta.annotation.Resource;
 import org.babyfish.jimmer.sql.JSqlClient;
+import org.babyfish.jimmer.sql.ast.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -57,4 +57,44 @@ public class BookController {
         LOGGER.info("query books without tenant filter: {}", books);
         return books;
     }
+
+    @GetMapping("/without-field-level-filter")
+    public List<Book> getBooksWithoutFieldLevelFilter(@RequestParam String bookName, @RequestParam Integer edition, @RequestParam String authorName) {
+        BookTable table = BookTable.$;
+        BookFetcher fetcher = BookFetcher.$
+                .name().edition().tenant()
+                .authors(AuthorFetcher.$.firstName().lastName());
+        return sqlClient.createQuery(table)
+                        .where(table.name().eq(bookName))
+                        .where(table.edition().eq(edition))
+                        .where(table.asTableEx().authors().firstName().eq(authorName))
+                        .select(table.fetch(fetcher))
+                        .execute();
+    }
+
+    @GetMapping("/with-field-level-filter")
+    public List<Book> getBooksWithFieldLevelFilter(@RequestParam String bookName, @RequestParam Integer edition, @RequestParam String authorName) {
+        BookTable table = BookTable.$;
+        BookFetcher fetcher = BookFetcher.$
+                .name().edition().tenant()
+                .authors(
+                        AuthorFetcher.$.firstName().lastName(),
+                        // With a field-level filter, you can select only the authors that match this condition.
+                        // Otherwise, all associated authors will be included.
+                        it -> it.filter(
+                                a -> a.where(
+                                        Predicate.or(
+                                                a.getTable().firstName().eq(authorName),
+                                                a.getTable().lastName().eq(authorName)
+                                        )
+                                )
+                        )
+                );
+        return sqlClient.createQuery(table)
+                        .where(table.name().eq(bookName))
+                        .where(table.edition().eq(edition))
+                        .select(table.fetch(fetcher))
+                        .execute();
+    }
+
 }
