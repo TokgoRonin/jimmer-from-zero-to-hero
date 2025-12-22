@@ -3,11 +3,12 @@ package com.tokgoronin.advancedfeatures.entity;
 import com.tokgoronin.advancedfeatures.entity.base.BaseTenant;
 import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
 import org.babyfish.jimmer.sql.*;
-import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
-@KeyUniqueConstraint
+// PostgreSQL's native UPSERT `insert into ... on conflict (column1, column2, ...) do update ...` requires that all columns appearing in the ON CONFLICT clause must have a unique constraint.
+// To simplify the approach of dynamically overwriting key properties, this annotation is commented out.
+// @KeyUniqueConstraint
 @Entity
 public interface Book extends BaseTime, BaseTenant {
 
@@ -23,16 +24,8 @@ public interface Book extends BaseTime, BaseTenant {
 
     double price();
 
-    // In database design, when a fake foreign key is used (i.e., without a real constraint),
-    // the corresponding column is typically defined as nullable.
-    // Since there is no database-level constraint to enforce integrity,
-    // it cannot be guaranteed that this foreign key column always points to existing data.
-    // Therefore, when using ForeignKeyType.FAKE in Jimmer, the associated property must be marked as @Nullable.
-    @Nullable
-    // If you want to ensure that the bookStore is not null when saving a book, add this configuration.
-    // Note that this only affects save operations, not queries.
-    @ManyToOne(inputNotNull = true)
-    @JoinColumn(name = "store_id", foreignKeyType = ForeignKeyType.FAKE)
+    @ManyToOne
+    @JoinColumn(name = "store_id")
     BookStore bookStore();
 
     @ManyToMany

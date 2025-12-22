@@ -29,15 +29,15 @@ create table if not exists public.book
     name          text           not null,
     edition       integer        not null,
     price         numeric(10, 2) not null,
-    store_id      int            null,
+    store_id      int            not null,
     tenant        text           not null default 'a',
     created_time  timestamp      not null default current_timestamp,
     modified_time timestamp      not null default current_timestamp
 );
 alter table public.book
     add constraint business_key_book unique (name, edition);
--- alter table public.book
---     add constraint fk_book_to_book_store foreign key (store_id) references book_store (id);
+alter table public.book
+    add constraint fk_book_to_book_store foreign key (store_id) references book_store (id);
 
 drop table if exists public.author cascade;
 create table if not exists public.author
