@@ -18,6 +18,7 @@ public class DraftInterceptorConfig {
      * When using jimmer-spring-boot-starter, you can simply register a bean of the corresponding type into the Spring container.
      * <p>
      * For example:
+     * </p>
      */
     @Bean
     BaseTimeDraftInterceptor baseTimeDraftInterceptor() {
