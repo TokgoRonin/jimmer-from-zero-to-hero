@@ -31,7 +31,7 @@ public class DraftInterceptorRunner implements ApplicationRunner {
                 // Note: createdTime and modifiedTime are not assigned here; they will be handled by BaseTimeDraftInterceptor.
                 // .setCreatedTime(LocalDateTime.now())
                 // .setModifiedTime(LocalDateTime.now())
-                .setParentId(1)
+                .setParentId(1L)
         );
         // After using DraftInterceptor, Jimmer will lose the database native UPSERT capability and fallback to SELECT first, then INSERT/UPDATE.
         LOGGER.info("======================First Save======================");
@@ -46,7 +46,7 @@ public class DraftInterceptorRunner implements ApplicationRunner {
     public void insertTreeNode() {
         TreeNode treeNode = TreeNodeDraft.$.produce(draft -> draft
                 .setName("draft interceptor")
-                .setParentId(1)
+                .setParentId(1L)
                 // For INSERT operations, both createdTime and modifiedTime are required.
                 .setCreatedTime(LocalDateTime.now())
                 .setModifiedTime(LocalDateTime.now())
@@ -59,7 +59,7 @@ public class DraftInterceptorRunner implements ApplicationRunner {
                 // Usually, UPDATE operations have an ID, but this is not strictly required.
                 .setId(25)
                 .setName("draft interceptor")
-                .setParentId(1)
+                .setParentId(1L)
                 // For UPDATE operations, only modifiedTime needs to be set; createdTime should not be updated.
                 // .setCreatedTime(LocalDateTime.now())
                 .setModifiedTime(LocalDateTime.now())

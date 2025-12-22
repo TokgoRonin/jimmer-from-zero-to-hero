@@ -70,7 +70,7 @@ alter table public.book_author_mapping
 drop table if exists public.tree_node cascade;
 create table if not exists public.tree_node
 (
-    node_id       serial primary key,
+    node_id       bigserial primary key,
     name          text      not null,
     parent_id     bigint,
     created_time  timestamp not null default current_timestamp,

@@ -71,7 +71,10 @@ values (1, 'Home', null, current_timestamp, current_timestamp),
        (21, 'Jeans', 19, current_timestamp, current_timestamp),
        (22, 'Formal wear', 18, current_timestamp, current_timestamp),
        (23, 'Suit', 22, current_timestamp, current_timestamp),
-       (24, 'Shirt', 22, current_timestamp, current_timestamp)
+       (24, 'Shirt', 22, current_timestamp, current_timestamp),
+       (9007199254740992, 'JS max number', null, current_timestamp, current_timestamp),
+       (9007199254740993, 'JS max number plus 1', null, current_timestamp, current_timestamp),
+       (9223372036854775807, 'Java long max number', null, current_timestamp, current_timestamp)
 ;
 
 -- In the PostgreSQL database, if the ID has been specified when inserting data,

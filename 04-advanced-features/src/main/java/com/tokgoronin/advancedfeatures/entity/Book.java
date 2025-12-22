@@ -6,9 +6,7 @@ import org.babyfish.jimmer.sql.*;
 
 import java.util.List;
 
-// PostgreSQL's native UPSERT `insert into ... on conflict (column1, column2, ...) do update ...` requires that all columns appearing in the ON CONFLICT clause must have a unique constraint.
-// To simplify the approach of dynamically overwriting key properties, this annotation is commented out.
-// @KeyUniqueConstraint
+@KeyUniqueConstraint
 @Entity
 public interface Book extends BaseTime, BaseTenant {
 

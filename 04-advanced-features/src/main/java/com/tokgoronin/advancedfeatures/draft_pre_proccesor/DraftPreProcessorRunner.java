@@ -26,7 +26,7 @@ public class DraftPreProcessorRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) throws Exception {
         TreeNode treeNode = TreeNodeDraft.$.produce(draft -> draft
                 .setName("draft interceptor")
-                .setParentId(1)
+                .setParentId(1L)
         );
         LOGGER.info("======================First Save======================");
         sqlClient.saveCommand(treeNode).execute();
