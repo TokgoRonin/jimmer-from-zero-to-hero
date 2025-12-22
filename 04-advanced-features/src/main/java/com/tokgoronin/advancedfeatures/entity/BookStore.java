@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
+@KeyUniqueConstraint
 @Entity
 public interface BookStore extends BaseTime {
 

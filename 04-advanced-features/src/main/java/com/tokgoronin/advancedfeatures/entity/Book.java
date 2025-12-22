@@ -6,6 +6,7 @@ import org.babyfish.jimmer.sql.*;
 
 import java.util.List;
 
+@KeyUniqueConstraint
 @Entity
 public interface Book extends BaseTime, BaseTenant {
 

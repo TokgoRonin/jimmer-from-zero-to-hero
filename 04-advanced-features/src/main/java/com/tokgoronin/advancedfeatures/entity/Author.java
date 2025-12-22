@@ -5,6 +5,10 @@ import org.babyfish.jimmer.sql.*;
 
 import java.util.List;
 
+/**
+ * Use the {@code @KeyUniqueConstraint} annotation to inform Jimmer that it can use the database's native UPSERT functionality.
+ */
+@KeyUniqueConstraint
 @Entity
 public interface Author extends BaseTime {
 
