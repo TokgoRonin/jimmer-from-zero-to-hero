@@ -16,11 +16,11 @@ public interface Author extends BaseTime {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     int id();
 
+    // There is no need to add @Embedded here; in fact, Jimmer does not have an @Embedded annotation.
+    // Note that when using an embeddable property as a key, apply the @Key annotation here,
+    // rather than inside the embeddable type.
     @Key
-    String firstName();
-
-    @Key
-    String lastName();
+    FullName fullName();
 
     String gender();
 

@@ -7,7 +7,6 @@ import org.babyfish.jimmer.sql.ast.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -63,11 +62,11 @@ public class BookController {
         BookTable table = BookTable.$;
         BookFetcher fetcher = BookFetcher.$
                 .name().edition().tenant()
-                .authors(AuthorFetcher.$.firstName().lastName());
+                .authors(AuthorFetcher.$.fullName());
         return sqlClient.createQuery(table)
                         .where(table.name().eq(bookName))
                         .where(table.edition().eq(edition))
-                        .where(table.asTableEx().authors().firstName().eq(authorName))
+                        .where(table.asTableEx().authors().fullName().firstName().eq(authorName))
                         .select(table.fetch(fetcher))
                         .execute();
     }
@@ -78,14 +77,14 @@ public class BookController {
         BookFetcher fetcher = BookFetcher.$
                 .name().edition().tenant()
                 .authors(
-                        AuthorFetcher.$.firstName().lastName(),
+                        AuthorFetcher.$.fullName(),
                         // With a field-level filter, you can select only the authors that match this condition.
                         // Otherwise, all associated authors will be included.
                         it -> it.filter(
                                 a -> a.where(
                                         Predicate.or(
-                                                a.getTable().firstName().eq(authorName),
-                                                a.getTable().lastName().eq(authorName)
+                                                a.getTable().fullName().firstName().eq(authorName),
+                                                a.getTable().fullName().lastName().eq(authorName)
                                         )
                                 )
                         )

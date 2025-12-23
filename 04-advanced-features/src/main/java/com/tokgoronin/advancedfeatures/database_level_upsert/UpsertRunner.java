@@ -25,8 +25,10 @@ public class UpsertRunner implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         Author author = AuthorDraft.$.produce(draft -> draft
-                .setFirstName("Willian")
-                .setLastName("Jack")
+                .applyFullName(it -> it
+                        .setFirstName("Willian")
+                        .setLastName("Jack")
+                )
                 .setGender("F")
         );
         sqlClient.saveCommand(author).execute();
