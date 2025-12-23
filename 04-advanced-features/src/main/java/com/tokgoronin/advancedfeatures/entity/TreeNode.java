@@ -1,8 +1,8 @@
 package com.tokgoronin.advancedfeatures.entity;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
+import org.babyfish.jimmer.jackson.JsonConverter;
+import org.babyfish.jimmer.jackson.LongToStringConverter;
 import org.babyfish.jimmer.sql.*;
 import org.jspecify.annotations.Nullable;
 
@@ -32,7 +32,8 @@ public interface TreeNode extends BaseTime {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "node_id")
     // This configuration automatically converts the long type to String during serialization
-    @JsonSerialize(using = ToStringSerializer.class)
+    // @JsonSerialize(using = ToStringSerializer.class)
+    @JsonConverter(LongToStringConverter.class)
     long id();
 
     @Key
