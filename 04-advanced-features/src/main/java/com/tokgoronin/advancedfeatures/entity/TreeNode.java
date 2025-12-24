@@ -1,11 +1,11 @@
 package com.tokgoronin.advancedfeatures.entity;
 
 import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
+import com.tokgoronin.advancedfeatures.json_mapping.TreeNodeDescriptionDTO;
 import org.babyfish.jimmer.sql.*;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * In most databases, {@code null} is not equal to itself.
@@ -42,8 +42,11 @@ public interface TreeNode extends BaseTime {
 
     // For field-level JSON mapping, simply add the @Serialized annotation to this property.
     // This approach can handle any type other than Java's Object type or Kotlin's Any type; typically, Map or List is used.
-    @Serialized
-    Map<String, Object> description();
+    // @Serialized
+    // Map<String, Object> description();
+
+    // The @Serialized annotation has already been added to the TreeNodeDescriptionDTO class, so there is no need to add it again here.
+    TreeNodeDescriptionDTO description();
 
     @Key
     @Nullable
