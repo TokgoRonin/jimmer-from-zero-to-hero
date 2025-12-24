@@ -1,9 +1,6 @@
 package com.tokgoronin.advancedfeatures.database_level_upsert;
 
-import com.tokgoronin.advancedfeatures.entity.Author;
-import com.tokgoronin.advancedfeatures.entity.AuthorDraft;
-import com.tokgoronin.advancedfeatures.entity.TreeNode;
-import com.tokgoronin.advancedfeatures.entity.TreeNodeDraft;
+import com.tokgoronin.advancedfeatures.entity.*;
 import jakarta.annotation.Resource;
 import org.babyfish.jimmer.sql.JSqlClient;
 import org.slf4j.Logger;
@@ -25,11 +22,9 @@ public class UpsertRunner implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         Author author = AuthorDraft.$.produce(draft -> draft
-                .applyFullName(it -> it
-                        .setFirstName("Willian")
-                        .setLastName("Jack")
-                )
-                .setGender("F")
+                .setFirstName("Willian")
+                .setLastName("Jack")
+                .setGender(Gender.FEMALE)
         );
         sqlClient.saveCommand(author).execute();
 
