@@ -80,3 +80,5 @@ alter table public.tree_node
     add constraint business_key_tree_node unique (parent_id, name);
 alter table public.tree_node
     add constraint fk_tree_node_to_parent foreign key (parent_id) references tree_node (node_id);
+alter table public.tree_node
+    add column if not exists description jsonb default '{}'::jsonb;

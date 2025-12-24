@@ -47,31 +47,60 @@ values (1, 1),
        (11, 5),
        (12, 5);
 
-insert into public.tree_node(node_id, name, parent_id, created_time, modified_time)
-values (1, 'Home', null, current_timestamp, current_timestamp),
-       (2, 'Food', 1, current_timestamp, current_timestamp),
-       (3, 'Drinks', 2, current_timestamp, current_timestamp),
-       (4, 'Coca Cola', 3, current_timestamp, current_timestamp),
-       (5, 'Fanta', 3, current_timestamp, current_timestamp),
-       (6, 'Bread', 2, current_timestamp, current_timestamp),
-       (7, 'Baguette', 6, current_timestamp, current_timestamp),
-       (8, 'Ciabatta', 6, current_timestamp, current_timestamp),
-       (9, 'Clothing', 1, current_timestamp, current_timestamp),
-       (10, 'Woman', 9, current_timestamp, current_timestamp),
-       (11, 'Casual wear', 10, current_timestamp, current_timestamp),
-       (12, 'Dress', 11, current_timestamp, current_timestamp),
-       (13, 'Miniskirt', 11, current_timestamp, current_timestamp),
-       (14, 'Jeans', 11, current_timestamp, current_timestamp),
-       (15, 'Formal wear', 10, current_timestamp, current_timestamp),
-       (16, 'Suit', 15, current_timestamp, current_timestamp),
-       (17, 'Shirt', 15, current_timestamp, current_timestamp),
-       (18, 'Man', 9, current_timestamp, current_timestamp),
-       (19, 'Casual wear', 18, current_timestamp, current_timestamp),
-       (20, 'Jacket', 19, current_timestamp, current_timestamp),
-       (21, 'Jeans', 19, current_timestamp, current_timestamp),
-       (22, 'Formal wear', 18, current_timestamp, current_timestamp),
-       (23, 'Suit', 22, current_timestamp, current_timestamp),
-       (24, 'Shirt', 22, current_timestamp, current_timestamp);
+INSERT INTO public.tree_node (node_id, name, parent_id, description)
+VALUES
+    -- Home
+    (1, 'Home', NULL, '{"type": "root", "tags": ["root", "main"], "icon": "home", "color": "#2E86AB"}'),
+
+    -- Food
+    (2, 'Food', 1,
+     '{"type": "category", "tags": ["food", "edible", "consumable"], "icon": "utensils", "status": "active"}'),
+    (3, 'Drinks', 2,
+     '{"type": "subcategory", "tags": ["beverage", "liquid", "drinkable"], "icon": "glass-water", "color": "#1B998B"}'),
+    (4, 'Coca Cola', 3,
+     '{"type": "product", "tags": ["cola", "carbonated", "brand"], "brand": "Coca Cola", "price": 3.50}'),
+    (5, 'Fanta', 3, '{"type": "product", "tags": ["fruit", "carbonated", "orange"], "brand": "Fanta", "price": 3.50}'),
+    (6, 'Bread', 2,
+     '{"type": "subcategory", "tags": ["bakery", "wheat", "baked"], "icon": "bread-slice", "color": "#D4A373"}'),
+    (7, 'Baguette', 6,
+     '{"type": "product", "tags": ["french", "crusty", "traditional"], "origin": "France", "price": 4.50}'),
+    (8, 'Ciabatta', 6, '{"type": "product", "tags": ["italian", "airy", "soft"], "origin": "Italy", "price": 5.00}'),
+
+    -- Clothing
+    (9, 'Clothing', 1,
+     '{"type": "category", "tags": ["apparel", "fashion", "wearable"], "icon": "shirt", "status": "active"}'),
+
+    -- Woman
+    (10, 'Woman', 9,
+     '{"type": "subcategory", "tags": ["women", "ladies", "feminine"], "icon": "female", "target_gender": "female"}'),
+    (11, 'Casual wear', 10,
+     '{"type": "group", "tags": ["casual", "relaxed", "everyday"], "style": "casual", "comfort_level": "high"}'),
+    (12, 'Dress', 11,
+     '{"type": "product", "tags": ["dress", "elegant", "feminine"], "brand": "Fashion Plus", "price": 49.99}'),
+    (13, 'Miniskirt', 11,
+     '{"type": "product", "tags": ["skirt", "short", "trendy"], "style": "casual", "price": 34.99}'),
+    (14, 'Jeans', 11, '{"type": "product", "tags": ["jeans", "denim", "casual"], "brand": "Denim Co", "price": 59.99}'),
+    (15, 'Formal wear', 10,
+     '{"type": "group", "tags": ["formal", "business", "professional"], "style": "formal", "occasion": "business"}'),
+    (16, 'Suit', 15,
+     '{"type": "product", "tags": ["suit", "formal", "business"], "brand": "Executive", "price": 299.99}'),
+    (17, 'Shirt', 15,
+     '{"type": "product", "tags": ["shirt", "formal", "top"], "brand": "Professional Wear", "price": 49.99}'),
+
+    -- Man
+    (18, 'Man', 9,
+     '{"type": "subcategory", "tags": ["men", "gentlemen", "masculine"], "icon": "male", "target_gender": "male"}'),
+    (19, 'Casual wear', 18,
+     '{"type": "group", "tags": ["casual", "relaxed", "everyday"], "style": "casual", "comfort_level": "high"}'),
+    (20, 'Jacket', 19,
+     '{"type": "product", "tags": ["jacket", "outerwear", "casual"], "brand": "Urban Style", "price": 89.99}'),
+    (21, 'Jeans', 19, '{"type": "product", "tags": ["jeans", "denim", "casual"], "brand": "Denim Co", "price": 69.99}'),
+    (22, 'Formal wear', 18,
+     '{"type": "group", "tags": ["formal", "business", "professional"], "style": "formal", "occasion": "business"}'),
+    (23, 'Suit', 22,
+     '{"type": "product", "tags": ["suit", "formal", "business"], "brand": "Executive", "price": 399.99}'),
+    (24, 'Shirt', 22,
+     '{"type": "product", "tags": ["shirt", "dress_shirt", "formal"], "brand": "Professional Wear", "price": 79.99}');
 
 -- In the PostgreSQL database, if the ID has been specified when inserting data,
 -- PostgreSQL will not automatically update the sequence value, so use the following SQL to update the sequence value.
