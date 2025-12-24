@@ -4,11 +4,9 @@ import org.babyfish.jimmer.sql.EnumType;
 import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.runtime.Customizer;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 
-@Profile("enums")
-@Configuration
+// @Profile("enums")
+// @Configuration
 public class EnumConfig {
 
     /**
