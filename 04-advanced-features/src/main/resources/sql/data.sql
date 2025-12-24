@@ -79,3 +79,15 @@ SELECT setval(pg_get_serial_sequence('book', 'id'), (SELECT MAX(id) FROM book));
 SELECT setval(pg_get_serial_sequence('author', 'id'), (SELECT MAX(id) FROM author));
 SELECT setval(pg_get_serial_sequence('book_store', 'id'), (SELECT MAX(id) FROM book_store));
 SELECT setval(pg_get_serial_sequence('tree_node', 'node_id'), (SELECT MAX(node_id) FROM tree_node));
+
+-- modify author table check constraint use int instead of text
+alter table public.author
+    drop constraint ck_author_gender;
+alter table public.author
+    alter column gender type int
+        using (case gender
+                   when 'M' then 0
+                   when 'F' then 1
+        end);
+alter table public.author
+    add constraint ck_author_gender check ( gender in (0, 1));

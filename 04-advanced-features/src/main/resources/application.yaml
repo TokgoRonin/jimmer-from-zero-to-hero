@@ -17,7 +17,7 @@ jimmer:
   show-sql: true
   pretty-sql: true
   dialect: org.babyfish.jimmer.sql.dialect.PostgresDialect
-  default-enum-strategy: name
+#  default-enum-strategy: name
 #  database-validation-mode: error
 #  is-foreign-key-enabled-by-default: true
 #  default-reference-fetch-type: join_always

@@ -5,14 +5,14 @@ import org.babyfish.jimmer.sql.EnumType;
 
 // EnumType.Strategy.NAME: Use the full name of the enum constant.
 // EnumType.Strategy.ORDINAL: Use the ordinal value of the enum constant, starting from 0.
-@EnumType(EnumType.Strategy.NAME)
+@EnumType(EnumType.Strategy.ORDINAL)
 public enum Gender {
 
     // @EnumItem can override the strategy defined by @EnumType.
-    @EnumItem(name = "M")
+    @EnumItem(ordinal = 0)
     MALE,
 
-    @EnumItem(name = "F")
+    @EnumItem(ordinal = 1)
     FEMALE
-    
+
 }
