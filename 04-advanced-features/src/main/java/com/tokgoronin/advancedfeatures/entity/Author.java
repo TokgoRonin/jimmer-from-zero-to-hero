@@ -3,6 +3,8 @@ package com.tokgoronin.advancedfeatures.entity;
 import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
 import org.babyfish.jimmer.sql.*;
 
+import java.util.List;
+
 /**
  * Use the {@code @KeyUniqueConstraint} annotation to inform Jimmer that it can use the database's native UPSERT functionality.
  */
@@ -22,4 +24,6 @@ public interface Author extends BaseTime {
 
     Gender gender();
 
+    @ManyToMany(mappedBy = "authors")
+    List<Book> books();
 }

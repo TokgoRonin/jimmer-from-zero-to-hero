@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: weakjoin
+    active: id-view
   datasource:
     driver-class-name: org.postgresql.Driver
     url: jdbc:postgresql://localhost:5432/jimmer_from_zero_to_hero?currentSchema=public
@@ -12,7 +12,6 @@ spring:
       mode: always
       schema-locations: classpath:sql/schema.sql
       data-locations: classpath:sql/data.sql
-      separator: ;;
 
 jimmer:
   show-sql: true

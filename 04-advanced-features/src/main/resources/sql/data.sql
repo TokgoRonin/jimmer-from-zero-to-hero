@@ -1,6 +1,6 @@
 insert into public.book_store(id, name, created_time, modified_time)
 values (1, 'O''REILLY', current_timestamp, current_timestamp),
-       (2, 'MANNING', current_timestamp, current_timestamp);;
+       (2, 'MANNING', current_timestamp, current_timestamp);
 
 insert into public.book(id, name, edition, price, store_id, tenant, created_time, modified_time)
 values (1, 'Learning GraphQL', 1, 50, 1, 'a', current_timestamp, current_timestamp),
@@ -17,14 +17,14 @@ values (1, 'Learning GraphQL', 1, 50, 1, 'a', current_timestamp, current_timesta
 
        (10, 'GraphQL in Action', 1, 80, 2, 'b', current_timestamp, current_timestamp),
        (11, 'GraphQL in Action', 2, 81, 2, 'a', current_timestamp, current_timestamp),
-       (12, 'GraphQL in Action', 3, 80, 2, 'b', current_timestamp, current_timestamp);;
+       (12, 'GraphQL in Action', 3, 80, 2, 'b', current_timestamp, current_timestamp);
 
 insert into public.author(id, first_name, last_name, gender, created_time, modified_time)
 values (1, 'Eve', 'Procello', 'F', current_timestamp, current_timestamp),
        (2, 'Alex', 'Banks', 'M', current_timestamp, current_timestamp),
        (3, 'Dan', 'Vanderkam', 'M', current_timestamp, current_timestamp),
        (4, 'Boris', 'Cherny', 'M', current_timestamp, current_timestamp),
-       (5, 'Samer', 'Buna', 'M', current_timestamp, current_timestamp);;
+       (5, 'Samer', 'Buna', 'M', current_timestamp, current_timestamp);
 
 insert into public.book_author_mapping(book_id, author_id)
 values (1, 1),
@@ -45,7 +45,7 @@ values (1, 1),
 
        (10, 5),
        (11, 5),
-       (12, 5);;
+       (12, 5);
 
 insert into public.tree_node(node_id, name, parent_id, created_time, modified_time)
 values (1, 'Home', null, current_timestamp, current_timestamp),
@@ -71,19 +71,11 @@ values (1, 'Home', null, current_timestamp, current_timestamp),
        (21, 'Jeans', 19, current_timestamp, current_timestamp),
        (22, 'Formal wear', 18, current_timestamp, current_timestamp),
        (23, 'Suit', 22, current_timestamp, current_timestamp),
-       (24, 'Shirt', 22, current_timestamp, current_timestamp);;
+       (24, 'Shirt', 22, current_timestamp, current_timestamp);
 
 -- In the PostgreSQL database, if the ID has been specified when inserting data,
 -- PostgreSQL will not automatically update the sequence value, so use the following SQL to update the sequence value.
-SELECT setval(pg_get_serial_sequence('book', 'id'), (SELECT MAX(id) FROM book));;
-SELECT setval(pg_get_serial_sequence('author', 'id'), (SELECT MAX(id) FROM author));;
-SELECT setval(pg_get_serial_sequence('book_store', 'id'), (SELECT MAX(id) FROM book_store));;
-SELECT setval(pg_get_serial_sequence('tree_node', 'node_id'), (SELECT MAX(node_id) FROM tree_node));;
-
-UPDATE public.book
-SET author_ids = COALESCE((SELECT STRING_AGG(author_id::text, ', ' ORDER BY author_id)
-                           FROM public.book_author_mapping
-                           WHERE public.book_author_mapping.book_id = public.book.id
-                           GROUP BY public.book_author_mapping.book_id),
-                          ''
-                 );;
+SELECT setval(pg_get_serial_sequence('book', 'id'), (SELECT MAX(id) FROM book));
+SELECT setval(pg_get_serial_sequence('author', 'id'), (SELECT MAX(id) FROM author));
+SELECT setval(pg_get_serial_sequence('book_store', 'id'), (SELECT MAX(id) FROM book_store));
+SELECT setval(pg_get_serial_sequence('tree_node', 'node_id'), (SELECT MAX(node_id) FROM tree_node));
