@@ -82,3 +82,37 @@ alter table public.tree_node
     add constraint fk_tree_node_to_parent foreign key (parent_id) references tree_node (node_id);
 alter table public.tree_node
     add column if not exists description jsonb default '{}'::jsonb;
+
+drop table if exists public.student cascade;
+create table if not exists public.student
+(
+    id   serial primary key,
+    name text not null
+);
+alter table public.student
+    add constraint business_key_student unique (name);
+
+drop table if exists public.course cascade;
+create table if not exists public.course
+(
+    id              serial primary key,
+    name            text not null,
+    academic_credit int  not null
+);
+alter table public.course
+    add constraint business_key_course unique (name);
+
+drop table if exists public.learning_link cascade;
+create table if not exists public.learning_link
+(
+    id         serial primary key,
+    student_id int not null,
+    course_id  int not null,
+    score      int null
+);
+alter table public.learning_link
+    add constraint business_key_learning_link unique (student_id, course_id);
+alter table public.learning_link
+    add constraint fk_learning_link__student foreign key (student_id) references public.student (id);
+alter table public.learning_link
+    add constraint fk_learning_link__course foreign key (course_id) references course (id);

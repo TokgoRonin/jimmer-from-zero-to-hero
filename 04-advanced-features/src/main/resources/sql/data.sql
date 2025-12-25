@@ -79,3 +79,46 @@ SELECT setval(pg_get_serial_sequence('book', 'id'), (SELECT MAX(id) FROM book));
 SELECT setval(pg_get_serial_sequence('author', 'id'), (SELECT MAX(id) FROM author));
 SELECT setval(pg_get_serial_sequence('book_store', 'id'), (SELECT MAX(id) FROM book_store));
 SELECT setval(pg_get_serial_sequence('tree_node', 'node_id'), (SELECT MAX(node_id) FROM tree_node));
+
+insert into public.student(id, name)
+values (1, 'John'),
+       (2, 'Jane'),
+       (3, 'Jack'),
+       (4, 'Jill'),
+       (5, 'Joe');
+insert into public.course(id, name, academic_credit)
+values (1, 'Math', 100),
+       (2, 'English', 100),
+       (3, 'History', 100),
+       (4, 'Science', 100),
+       (5, 'Art', 100);
+insert into public.learning_link(student_id, course_id, score)
+values (1, 1, 100),
+       (1, 2, 90),
+       (1, 3, 80),
+       (1, 4, 70),
+       (1, 5, 60),
+       (2, 1, 90),
+       (2, 2, 80),
+       (2, 3, 70),
+       (2, 4, 60),
+       (2, 5, 100),
+       (3, 1, 80),
+       (3, 2, 70),
+       (3, 3, 60),
+       (3, 4, 100),
+       (3, 5, 90),
+       (4, 1, 70),
+       (4, 2, 60),
+       (4, 3, 100),
+       (4, 4, 90),
+       (4, 5, 80),
+       (5, 1, 60),
+       (5, 2, 100),
+       (5, 3, 90),
+       (5, 4, 80),
+       (5, 5, 70);
+
+SELECT setval(pg_get_serial_sequence('student', 'id'), (SELECT MAX(id) FROM public.student));
+SELECT setval(pg_get_serial_sequence('course', 'id'), (SELECT MAX(id) FROM public.course));
+SELECT setval(pg_get_serial_sequence('learning_link', 'id'), (SELECT MAX(id) FROM public.learning_link));
