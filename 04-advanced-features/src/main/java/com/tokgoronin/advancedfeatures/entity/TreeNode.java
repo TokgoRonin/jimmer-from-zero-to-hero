@@ -45,7 +45,15 @@ public interface TreeNode extends BaseTime {
     // @Serialized
     // Map<String, Object> description();
 
-    // The @Serialized annotation has already been added to the TreeNodeDescriptionDTO class, so there is no need to add it again here.
+    /**
+     * Since a serializer has been configured specifically for TreeNodeProps.DESCRIPTION using:
+     * <pre>
+     * {@code setSerializedPropObjectMapper(TreeNodeProps.DESCRIPTION, descriptionObjectMapper)}
+     * </pre>
+     * This property must be annotated with @Serialized, even if the TreeNodeDescriptionDTO class is already annotated;
+     * otherwise, an exception will be thrown at runtime.
+     */
+    @Serialized
     TreeNodeDescriptionDTO description();
 
     @Key

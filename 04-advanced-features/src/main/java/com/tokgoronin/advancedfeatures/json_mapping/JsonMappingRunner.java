@@ -95,7 +95,9 @@ public class JsonMappingRunner implements ApplicationRunner {
                 .setDescription(description)
         );
 
-        // Observe the generated SQL: the JSON string for 'description' will not contain null fields.
+        // If either of the two configuration methods is used, the generated SQL for the description field will not contain NULL fields.
+        // If neither configuration is present, the description field in the SQL will contain JSON fields with NULL values.
+        // You can also use the approach in the JsonMappingConfig class to customize serialization.
         TreeNode savedShoes = sqlClient.saveCommand(shoes).execute().getModifiedEntity();
         LOGGER.info("savedShoes = {}", savedShoes);
     }
