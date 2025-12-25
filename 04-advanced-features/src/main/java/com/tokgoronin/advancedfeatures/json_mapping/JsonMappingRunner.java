@@ -1,5 +1,7 @@
 package com.tokgoronin.advancedfeatures.json_mapping;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tokgoronin.advancedfeatures.entity.TreeNode;
 import com.tokgoronin.advancedfeatures.entity.TreeNodeDraft;
 import jakarta.annotation.Resource;
@@ -20,24 +22,57 @@ public class JsonMappingRunner implements ApplicationRunner {
     private static final Logger LOGGER = LoggerFactory.getLogger(JsonMappingRunner.class);
 
     @Resource
+    ObjectMapper objectMapper;
+
+    @Resource
     JSqlClient sqlClient;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        // Those two TreeNode have different descriptions.
-        // Since the description property of the TreeNode entity has been changed to the TreeNodeDescriptionDTO type,
-        // the following applies:
-        // 1. The description column in the tree_node table contains only a subset of the properties defined in TreeNodeDescriptionDTO.
-        // Consequently, the properties not present in the JSON will be NULL in the query result.
-        // Taking this root node as an example, the description in the database is: {"icon": "home", "tags": ["root", "main"], "type": "root", "color": "#2E86AB"}
-        // It only contains these properties: icon, tags, type, color.
-        // However, the TreeNodeDescriptionDTO class has many other properties: status, brand, price, origin, style, comfortLevel, occasion, targetGender. These properties will be NULL.
+        query();
+        save();
+    }
+
+    /**
+     * Scenario 1: Querying Data
+     * <p>
+     * Since the description property of the TreeNode entity has been changed to the TreeNodeDescriptionDTO type,
+     * the description column in the tree_node table contains only a subset of the properties defined in TreeNodeDescriptionDTO.
+     * Consequently, the properties not present in the JSON will be NULL in the query result.
+     * </p>
+     * <p>
+     * Example: The root node's description in DB is {"icon": "home", "tags": ["root", "main"], ...}.
+     * It lacks properties like status, brand, price, etc., which will be mapped as NULL in the DTO.
+     * </p>
+     */
+    private void query() throws JsonProcessingException {
+        LOGGER.info("================ Scenario 1: Querying Data ================");
+
         TreeNode root = sqlClient.findById(TreeNode.class, 1);
+
+        // After adding @JsonInclude(JsonInclude.Include.NON_NULL) to the TreeNodeDescriptionDTO class, 
+        // the description in these logs will ignore NULL values.
         LOGGER.info("root = {}", root);
+
+        // As is well known, Spring Boot uses Jackson's ObjectMapper for interaction with the frontend. 
+        // To better compare the Jackson serialization result with the direct log output, we explicitly write it here.
+        LOGGER.info("objectMapper.writeValueAsString(root) = {}", objectMapper.writeValueAsString(root));
+
         TreeNode food = sqlClient.findById(TreeNode.class, 2);
         LOGGER.info("food = {}", food);
+    }
 
-        // 2. When saved, unassigned properties will also be NULL.
+    /**
+     * Scenario 2: Saving Data
+     * <p>
+     * When saving, unassigned properties in the DTO are initially NULL.
+     * However, with @JsonInclude(JsonInclude.Include.NON_NULL), these NULL properties
+     * will be ignored in the generated SQL (JSON string), resulting in a cleaner JSON storage.
+     * </p>
+     */
+    private void save() {
+        LOGGER.info("================ Scenario 2: Saving Data ================");
+
         TreeNodeDescriptionDTO description = new TreeNodeDescriptionDTO();
         description.setType("produce");
         description.setTags(List.of("shoes", "business", "formal"));
@@ -50,6 +85,8 @@ public class JsonMappingRunner implements ApplicationRunner {
                 .setParentId(18L)
                 .setDescription(description)
         );
+
+        // Observe the generated SQL: the JSON string for 'description' will not contain null fields.
         TreeNode savedShoes = sqlClient.saveCommand(shoes).execute().getModifiedEntity();
         LOGGER.info("savedShoes = {}", savedShoes);
     }
