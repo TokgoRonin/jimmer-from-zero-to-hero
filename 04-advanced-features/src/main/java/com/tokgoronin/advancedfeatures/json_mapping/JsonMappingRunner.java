@@ -50,16 +50,25 @@ public class JsonMappingRunner implements ApplicationRunner {
 
         TreeNode root = sqlClient.findById(TreeNode.class, 1);
 
-        // After adding @JsonInclude(JsonInclude.Include.NON_NULL) to the TreeNodeDescriptionDTO class, 
-        // the description in these logs will ignore NULL values.
+        // - With @JsonInclude(JsonInclude.Include.NON_NULL): NULL values are ignored in this log.
+        // - With global Bean config serializationInclusion(JsonInclude.Include.NON_NULL): NULL values are still included in this log.
         LOGGER.info("root = {}", root);
 
-        // As is well known, Spring Boot uses Jackson's ObjectMapper for interaction with the frontend. 
-        // To better compare the Jackson serialization result with the direct log output, we explicitly write it here.
+        // - Both configurations work as expected here: NULL values are ignored.
         LOGGER.info("objectMapper.writeValueAsString(root) = {}", objectMapper.writeValueAsString(root));
 
+        // Why the difference?
+        // Direct object logging calls the entity's toString(), which uses ImmutableObjects.toString(this).
+        // ImmutableObjects.toString() uses Jimmer's internal custom ObjectMapper (mapper.writeValueAsString()),
+        // not the one injected from the Spring container. Thus, Spring configurations don't apply.
+        // Dependency chain: jimmer-spring-boot-starter -> jimmer-sql -> jimmer-core.
+        // ImmutableObjects is in jimmer-core, which implements core features like immutability and dynamism.
+        // Dynamism relies on Jackson's customization, so jimmer-core uses a minimal internal ObjectMapper implementation.
         TreeNode food = sqlClient.findById(TreeNode.class, 2);
         LOGGER.info("food = {}", food);
+
+        // However, the objectMapper.writeValueAsString() uses the ObjectMapper from the Spring container, so it works as expected.
+        LOGGER.info("objectMapper.writeValueAsString(food) = {}", objectMapper.writeValueAsString(food));
     }
 
     /**

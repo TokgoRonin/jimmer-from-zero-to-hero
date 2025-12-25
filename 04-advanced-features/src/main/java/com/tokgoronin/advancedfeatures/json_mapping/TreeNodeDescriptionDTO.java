@@ -1,6 +1,5 @@
 package com.tokgoronin.advancedfeatures.json_mapping;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import org.babyfish.jimmer.sql.Serialized;
 
 import java.util.List;
@@ -14,7 +13,7 @@ import java.util.Objects;
  * Since only classes can be defined, and not collections of classes, global JSON mapping cannot be used for collection types.
  */
 @Serialized
-@JsonInclude(JsonInclude.Include.NON_NULL)
+// @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TreeNodeDescriptionDTO {
 
     /**
