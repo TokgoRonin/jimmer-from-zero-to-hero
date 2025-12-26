@@ -2,8 +2,9 @@ package com.tokgoronin.advancedfeatures.entity;
 
 import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
 import com.tokgoronin.advancedfeatures.entity.resolvers.AvgPriceTransientResolver;
+import com.tokgoronin.advancedfeatures.entity.resolvers.MostExpensiveBookResolver;
 import org.babyfish.jimmer.sql.*;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -28,4 +29,8 @@ public interface BookStore extends BaseTime {
     // Only when the @Transient annotation is paired with an implementation class of TransientResolver does it represent a complex calculated property.
     @Transient(AvgPriceTransientResolver.class)
     double avgPrice();
+
+    @Nullable
+    @Transient(MostExpensiveBookResolver.class)
+    Book mostExpensiveBook();
 }

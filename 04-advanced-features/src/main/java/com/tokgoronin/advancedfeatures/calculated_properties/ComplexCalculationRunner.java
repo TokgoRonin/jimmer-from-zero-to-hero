@@ -1,5 +1,6 @@
 package com.tokgoronin.advancedfeatures.calculated_properties;
 
+import com.tokgoronin.advancedfeatures.entity.BookFetcher;
 import com.tokgoronin.advancedfeatures.entity.BookStore;
 import com.tokgoronin.advancedfeatures.entity.BookStoreFetcher;
 import jakarta.annotation.Resource;
@@ -24,11 +25,23 @@ public class ComplexCalculationRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
+        LOGGER.info("Scenario 1: Fetching simple value complex calculated property (avgPrice)");
         // Note that transient calculated properties must be explicitly included in the fetcher to be populated.
         // For example, the BookStore with ID 3 has no books. By default, the result set from AvgPriceTransientResolver would not include this entry.
         // Jimmer would then throw an IllegalArgumentException when attempting to access 'avgPrice' for ID 3.
         // This is addressed by manually handling defaults or implementing the 'getDefaultValue' method in the resolver.
-        List<BookStore> bookStores = sqlClient.findByIds(BookStoreFetcher.$.name().avgPrice(), List.of(1, 2, 3));
-        LOGGER.info("BookStore entities with populated transient 'avgPrice' property: {}", bookStores);
+        List<BookStore> bookStoresWithAvgPrice = sqlClient.findByIds(BookStoreFetcher.$.name().avgPrice(), List.of(1, 2, 3));
+        LOGGER.info("BookStore entities with populated transient 'avgPrice' property: {}", bookStoresWithAvgPrice);
+
+        LOGGER.info("Scenario 2: Fetching entity-type complex calculated property (mostExpensiveBook) with associated properties");
+
+        BookStoreFetcher fetcher = BookStoreFetcher
+                .$.name()
+                  // When the computed result of a complex calculated property is an associated object, 
+                  // you can continue to fetch other properties of that associated object. 
+                  // This is why the second generic parameter of 'MostExpensiveBookResolver' is the ID type of the 'Book' entity.
+                  .mostExpensiveBook(BookFetcher.$.name().edition().price());
+        List<BookStore> bookStoresWithMostExpensiveBook = sqlClient.findByIds(fetcher, List.of(1, 2, 3));
+        LOGGER.info("BookStore entities with populated transient 'mostExpensiveBook' property: {}", bookStoresWithMostExpensiveBook);
     }
 }
