@@ -42,9 +42,9 @@ public class ComplexCalculationRunner implements ApplicationRunner {
                   .mostExpensiveBook(BookFetcher.$.name().edition().price());
         List<BookStore> bookStoresWithMostExpensiveBook = sqlClient.findByIds(fetcherWithMostExpensiveBook, List.of(1, 2, 3));
         LOGGER.info("BookStore entities with populated transient 'mostExpensiveBook' property: {}", bookStoresWithMostExpensiveBook);
-        
+
         LOGGER.info("Scenario 3: Fetching collection-type complex calculated property (newestBooks) with associated properties");
-        // When the data type of a complex calculated property is a collection of associated objects, 
+        // When the data type of complex calculated property is a collection of associated objects,
         // you can also continue to fetch other properties of those associated objects.
         BookStoreFetcher fetcherWithNewestBooks = BookStoreFetcher.$.name().newestBooks(BookFetcher.$.name().edition());
         List<BookStore> bookStoresWithNewestBooks = sqlClient.findByIds(fetcherWithNewestBooks, List.of(1, 2, 3));
