@@ -3,6 +3,7 @@ package com.tokgoronin.advancedfeatures.entity;
 import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
 import com.tokgoronin.advancedfeatures.entity.resolvers.AvgPriceTransientResolver;
 import com.tokgoronin.advancedfeatures.entity.resolvers.MostExpensiveBookResolver;
+import com.tokgoronin.advancedfeatures.entity.resolvers.NewestBookResolver;
 import org.babyfish.jimmer.sql.*;
 import org.jspecify.annotations.Nullable;
 
@@ -33,4 +34,7 @@ public interface BookStore extends BaseTime {
     @Nullable
     @Transient(MostExpensiveBookResolver.class)
     Book mostExpensiveBook();
+
+    @Transient(NewestBookResolver.class)
+    List<Book> newestBooks();
 }

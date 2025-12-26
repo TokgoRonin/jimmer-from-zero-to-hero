@@ -34,14 +34,20 @@ public class ComplexCalculationRunner implements ApplicationRunner {
         LOGGER.info("BookStore entities with populated transient 'avgPrice' property: {}", bookStoresWithAvgPrice);
 
         LOGGER.info("Scenario 2: Fetching entity-type complex calculated property (mostExpensiveBook) with associated properties");
-
-        BookStoreFetcher fetcher = BookStoreFetcher
+        BookStoreFetcher fetcherWithMostExpensiveBook = BookStoreFetcher
                 .$.name()
                   // When the computed result of a complex calculated property is an associated object, 
                   // you can continue to fetch other properties of that associated object. 
                   // This is why the second generic parameter of 'MostExpensiveBookResolver' is the ID type of the 'Book' entity.
                   .mostExpensiveBook(BookFetcher.$.name().edition().price());
-        List<BookStore> bookStoresWithMostExpensiveBook = sqlClient.findByIds(fetcher, List.of(1, 2, 3));
+        List<BookStore> bookStoresWithMostExpensiveBook = sqlClient.findByIds(fetcherWithMostExpensiveBook, List.of(1, 2, 3));
         LOGGER.info("BookStore entities with populated transient 'mostExpensiveBook' property: {}", bookStoresWithMostExpensiveBook);
+        
+        LOGGER.info("Scenario 3: Fetching collection-type complex calculated property (newestBooks) with associated properties");
+        // When the data type of a complex calculated property is a collection of associated objects, 
+        // you can also continue to fetch other properties of those associated objects.
+        BookStoreFetcher fetcherWithNewestBooks = BookStoreFetcher.$.name().newestBooks(BookFetcher.$.name().edition());
+        List<BookStore> bookStoresWithNewestBooks = sqlClient.findByIds(fetcherWithNewestBooks, List.of(1, 2, 3));
+        LOGGER.info("BookStore entities with complex calculated property 'newestBooks': {}", bookStoresWithNewestBooks);
     }
 }
