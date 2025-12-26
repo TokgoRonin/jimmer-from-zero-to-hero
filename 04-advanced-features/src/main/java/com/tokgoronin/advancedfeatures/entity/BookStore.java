@@ -1,6 +1,7 @@
 package com.tokgoronin.advancedfeatures.entity;
 
 import com.tokgoronin.advancedfeatures.entity.base.BaseTime;
+import com.tokgoronin.advancedfeatures.entity.resolvers.AvgPriceTransientResolver;
 import org.babyfish.jimmer.sql.*;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,4 +23,9 @@ public interface BookStore extends BaseTime {
 
     @OneToMany(mappedBy = "bookStore")
     List<Book> books();
+
+    // When the @Transient annotation is used alone, it simply indicates that this property does not exist in the database; it is not a complex calculated property.
+    // Only when the @Transient annotation is paired with an implementation class of TransientResolver does it represent a complex calculated property.
+    @Transient(AvgPriceTransientResolver.class)
+    double avgPrice();
 }
