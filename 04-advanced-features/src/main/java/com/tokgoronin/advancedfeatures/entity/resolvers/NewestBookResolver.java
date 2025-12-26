@@ -1,10 +1,13 @@
 package com.tokgoronin.advancedfeatures.entity.resolvers;
 
+import com.tokgoronin.advancedfeatures.calculated_properties.with_context.TenantContextForTransientResolver;
+import com.tokgoronin.advancedfeatures.entity.BookTable;
 import jakarta.annotation.Resource;
+import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.TransientResolver;
+import org.babyfish.jimmer.sql.ast.Expression;
 import org.babyfish.jimmer.sql.ast.tuple.Tuple2;
 import org.springframework.context.annotation.Profile;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -20,36 +23,28 @@ import java.util.Map;
 public class NewestBookResolver implements TransientResolver<Integer, List<Integer>> {
 
     @Resource
-    JdbcClient jdbcClient;
+    JSqlClient sqlClient;
 
-    // For many Java beginners, seeing 'SqlClient' used in all previous demonstrations
-    // might lead them to believe that 'TransientResolver' is restricted to using 'SqlClient'.
-    // In reality, 'TransientResolver' is an interface that defines behavior without prescribing a specific implementation.
-    // You are not forced to use 'SqlClient' for calculation logic; you can use any method you prefer, such as 'JdbcClient'.
-    // Furthermore, you can even use other data sources, such as retrieving data from Redis or even directly from files.
     @Override
     public Map<Integer, List<Integer>> resolve(Collection<Integer> bookStoreIds) {
-        if (bookStoreIds.isEmpty()) {
-            return Collections.emptyMap();
-        }
-
-        String sql = """
-                SELECT DISTINCT ON (store_id, name) 
-                    store_id, id 
-                FROM book 
-                WHERE store_id = ANY(:ids) 
-                ORDER BY store_id, name, edition DESC
-                """;
-        List<Tuple2<Integer, Integer>> res = jdbcClient
-                .sql(sql)
-                .param("ids", bookStoreIds.toArray(Integer[]::new))
-                .query((rs, rowNum) -> {
-                    int storeId = rs.getInt("store_id");
-                    int bookId = rs.getInt("id");
-                    return new Tuple2<>(storeId, bookId);
-                })
-                .list();
-
+        BookTable table = BookTable.$;
+        // Demonstrating the use of embedded native SQL to directly write PostgreSQL-specific syntax.
+        List<Tuple2<Integer, Integer>> res = sqlClient
+                .createQuery(table)
+                .where(table.bookStoreId().in(bookStoreIds))
+                // Add tenant filter conditions
+                .where(table.tenant().eqIf(TenantContextForTransientResolver.getTenant()))
+                .orderBy(table.bookStoreId().asc(), table.name().asc(), table.edition().desc())
+                .select(
+                        Expression.numeric().sql(
+                                Integer.class,
+                                "distinct on (%e, %e) %e",
+                                it -> it.expression(table.bookStoreId())
+                                        .expression(table.name())
+                                        .expression(table.bookStoreId())),
+                        table.id()
+                )
+                .execute();
         return Tuple2.toMultiMap(res);
     }
 
