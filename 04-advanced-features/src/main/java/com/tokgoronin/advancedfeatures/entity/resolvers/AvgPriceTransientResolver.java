@@ -12,12 +12,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-// The two generic types of TransientResolver<ID, V> mean:
-// ID: The data type of the ID property of the entity that uses this TransientResolver.
-//     In this example, AvgPriceTransientResolver is used by the BookStore entity, and the data type of the id in BookStore is int.
-//     However, in Java, generics cannot be primitive types and must be wrapper types, so here it is Integer.
-// V: The data type of the return value of this calculated property.
-//    In this example, the data type of the complex calculated property avgPrice in BookStore is double, so here it is Double.
+// The two generic parameters of TransientResolver<ID, V> are defined as follows:
+// ID: The data type of the primary key for the entity using this TransientResolver.
+//     In this example, AvgPriceTransientResolver is used by the BookStore entity.
+//     Since the ID type in BookStore is 'int' and Java generics do not support 
+//     primitive types, the wrapper type 'Integer' is used here.
+// V:  The data type of the calculated property's return value.
+//     In this example, the 'avgPrice' property in BookStore returns a 'double', 
+//     leading to the use of 'Double' here.
 @Profile("complex-calculation")
 @Component
 public class AvgPriceTransientResolver implements TransientResolver<Integer, Double> {
@@ -25,8 +27,10 @@ public class AvgPriceTransientResolver implements TransientResolver<Integer, Dou
     @Resource
     JSqlClient sqlClient;
 
-    // Jimmer uses batch design to avoid the N+1 problem.
-    // This Map<Integer, Double> represents: the avgPrice corresponding to each BookStore ID.
+    // Jimmer utilizes batch processing logic to eliminate the N+1 select problem.
+    // This Map<Integer, Double> maps each BookStore ID to its corresponding avgPrice.
+    // Ensure this map contains all IDs from the 'ids' parameter;
+    // otherwise, Jimmer will throw an IllegalArgumentException if it attempts to retrieve a result for a missing ID.
     @Override
     public Map<Integer, Double> resolve(Collection<Integer> ids) {
         BookTable table = BookTable.$;
@@ -36,8 +40,17 @@ public class AvgPriceTransientResolver implements TransientResolver<Integer, Dou
                 .groupBy(table.bookStoreId())
                 .select(table.bookStoreId(), table.price().avg())
                 .execute();
-        // Use the utility method provided by Jimmer to quickly convert List<Tuple2<Integer, Double>> to Map<Integer, Double>.
-        return Tuple2.toMap(res);
+        // Leverage Jimmer's utility method to efficiently transform the 
+        // List<Tuple2<Integer, Double>> result into a Map<Integer, Double>.
+        Map<Integer, Double> map = Tuple2.toMap(res);
+        // Default values can be handled manually like this.
+        ids.forEach(id -> map.putIfAbsent(id, 0D));
+        return map;
     }
 
+    // A more concise approach is to implement this method.
+    @Override
+    public Double getDefaultValue() {
+        return 0D;
+    }
 }

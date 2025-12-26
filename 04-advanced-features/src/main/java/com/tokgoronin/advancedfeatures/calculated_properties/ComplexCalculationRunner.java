@@ -24,8 +24,11 @@ public class ComplexCalculationRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        // Calculated properties must be fetched manually.
-        List<BookStore> bookStores = sqlClient.findByIds(BookStoreFetcher.$.name().avgPrice(), List.of(1, 2));
-        LOGGER.info("BookStore with complex calculated property avgPrice = {}", bookStores);
+        // Note that transient calculated properties must be explicitly included in the fetcher to be populated.
+        // For example, the BookStore with ID 3 has no books. By default, the result set from AvgPriceTransientResolver would not include this entry.
+        // Jimmer would then throw an IllegalArgumentException when attempting to access 'avgPrice' for ID 3.
+        // This is addressed by manually handling defaults or implementing the 'getDefaultValue' method in the resolver.
+        List<BookStore> bookStores = sqlClient.findByIds(BookStoreFetcher.$.name().avgPrice(), List.of(1, 2, 3));
+        LOGGER.info("BookStore entities with populated transient 'avgPrice' property: {}", bookStores);
     }
 }

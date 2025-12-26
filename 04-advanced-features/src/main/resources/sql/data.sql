@@ -1,6 +1,7 @@
 insert into public.book_store(id, name, created_time, modified_time)
 values (1, 'O''REILLY', current_timestamp, current_timestamp),
-       (2, 'MANNING', current_timestamp, current_timestamp);
+       (2, 'MANNING', current_timestamp, current_timestamp),
+       (3, 'Wrox', current_timestamp, current_timestamp);
 
 insert into public.book(id, name, edition, price, store_id, tenant, created_time, modified_time)
 values (1, 'Learning GraphQL', 1, 50, 1, 'a', current_timestamp, current_timestamp),
