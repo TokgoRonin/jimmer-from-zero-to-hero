@@ -5,4 +5,6 @@ dependencies {
     // Jimmer's default Executor.log() uses slf4j
     implementation "org.slf4j:slf4j-api:${slf4jVersion}"
     implementation "ch.qos.logback:logback-classic:${logbackVersion}"
+
+    implementation 'org.springframework:spring-jdbc:7.0.0-M9'
 }

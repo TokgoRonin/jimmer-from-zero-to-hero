@@ -2,21 +2,25 @@ package com.tokgoronin;
 
 import com.tokgoronin.entity.BookStore;
 import com.tokgoronin.entity.BookStoreFetcher;
+import com.tokgoronin.entity.resolvers.JdbcClientTransientResolverProvider;
 import org.babyfish.jimmer.sql.JSqlClient;
-import org.babyfish.jimmer.sql.di.DefaultTransientResolverProvider;
 import org.babyfish.jimmer.sql.dialect.PostgresDialect;
 import org.babyfish.jimmer.sql.runtime.ConnectionManager;
 import org.babyfish.jimmer.sql.runtime.Executor;
 import org.babyfish.jimmer.sql.runtime.SqlFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
+import javax.sql.DataSource;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -32,8 +36,9 @@ public class Main {
         try (
                 Connection connection = DriverManager.getConnection(JDBC_URL, USERNAME, PASSWORD)
         ) {
-            // Create the SqlClient using a Builder. Java developers should use JSqlClient,
-            // while Kotlin developers should use KSqlClient. The two cannot be mixed.
+            DataSource dataSource = new DriverManagerDataSource(JDBC_URL, USERNAME, PASSWORD);
+            JdbcClient jdbcClient = JdbcClient.create(dataSource);
+
             JSqlClient sqlClient = JSqlClient
                     .newBuilder()
                     // Step 1: Jimmer's design philosophy is to avoid strong coupling with any framework;
@@ -50,17 +55,18 @@ public class Main {
                     .setExecutor(Executor.log())
                     // Format the SQL logs for better readability.
                     .setSqlFormatter(SqlFormatter.PRETTY)
-                    // This is default configure of JSqlClient
-                    .setTransientResolverProvider(DefaultTransientResolverProvider.INSTANCE)
+                    // Register a custom JdbcClientTransientResolverProvider
+                    .setTransientResolverProvider(new JdbcClientTransientResolverProvider(jdbcClient))
                     .build();
 
-            // After the SqlClient is created, its usage is identical. Therefore, to simplify configuration, subsequent lessons will use the '03' Spring Boot module.
-            // Author author = sqlClient.findById(Author.class, 1);
-            // LOGGER.info("author = {}", author);
-
-            BookStoreFetcher fetcher = BookStoreFetcher.$.name().avgPrice();
-            BookStore bookStore = sqlClient.findById(fetcher, 1);
+            BookStoreFetcher fetcher1 = BookStoreFetcher.$.name().avgPrice();
+            BookStore bookStore = sqlClient.findById(fetcher1, 1);
             LOGGER.info("bookStore = {}", bookStore);
+
+            BookStoreFetcher fetcher2 = BookStoreFetcher.$.name().newestBooks();
+            List<BookStore> bookStores = sqlClient.findByIds(fetcher2, List.of(1, 2, 3));
+            LOGGER.info("bookStores = {}", bookStores);
+
         } catch (Exception e) {
             LOGGER.error(e.getMessage(), e);
         }

@@ -1,6 +1,7 @@
 package com.tokgoronin.entity;
 
 import com.tokgoronin.entity.resolvers.AvgPriceTransientResolver;
+import com.tokgoronin.entity.resolvers.NewestBookResolver;
 import org.babyfish.jimmer.sql.*;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,4 +30,7 @@ public interface BookStore {
 
     @Transient(AvgPriceTransientResolver.class)
     double avgPrice();
+
+    @Transient(NewestBookResolver.class)
+    List<Book> newestBooks();
 }
