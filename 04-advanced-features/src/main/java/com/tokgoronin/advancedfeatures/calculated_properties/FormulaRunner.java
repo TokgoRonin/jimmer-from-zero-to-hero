@@ -29,6 +29,8 @@ public class FormulaRunner implements ApplicationRunner {
         LOGGER.info("=================== Directly fetching formula property ===================");
         Author author1 = sqlClient.findById(AuthorFetcher.$.fullNameByJava(), 1);
         LOGGER.info("Author fetched with Java-based formula (fullNameByJava): {}", author1);
+        Author authorWithBookNames = sqlClient.findById(AuthorFetcher.$.bookNames(), 1);
+        LOGGER.info("Author fetched with Java-based formula depending on associations (bookNames): {}", authorWithBookNames);
         Author author2 = sqlClient.findById(AuthorFetcher.$.fullNameBySQL(), 1);
         LOGGER.info("Author fetched with SQL-based formula (fullNameBySQL): {}", author2);
 

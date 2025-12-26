@@ -37,8 +37,21 @@ public interface Author extends BaseTime {
         return firstName() + " " + lastName();
     }
 
+    // When depending on association properties, the specific property name within 
+    // the associated entity must be specified.
+    // `books` is the association property name in the current entity, 
+    // and `name` is the property name in the Book entity.
+    @Formula(dependencies = {"books.name"})
+    default List<String> bookNames() {
+        // book.name is used here.
+        // If other book properties such as `edition` are used without being added 
+        // to the dependencies above, a runtime exception will be thrown.
+        return books().stream().map(Book::name).toList();
+    }
+
     // 2. SQL-based formula: 
     //      Use @Formula annotation with SQL, this method must be abstract.
     @Formula(sql = "concat(%alias.first_name, ' ', %alias.last_name)")
     String fullNameBySQL();
+
 }
