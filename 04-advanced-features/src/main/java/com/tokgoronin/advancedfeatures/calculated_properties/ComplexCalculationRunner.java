@@ -36,8 +36,8 @@ public class ComplexCalculationRunner implements ApplicationRunner {
         LOGGER.info("Scenario 2: Fetching entity-type complex calculated property (mostExpensiveBook) with associated properties");
         BookStoreFetcher fetcherWithMostExpensiveBook = BookStoreFetcher
                 .$.name()
-                  // When the computed result of a complex calculated property is an associated object, 
-                  // you can continue to fetch other properties of that associated object. 
+                  // When the computed result of a complex calculated property is an associated object,
+                  // you can continue to fetch other properties of that associated object.
                   // This is why the second generic parameter of 'MostExpensiveBookResolver' is the ID type of the 'Book' entity.
                   .mostExpensiveBook(BookFetcher.$.name().edition().price());
         List<BookStore> bookStoresWithMostExpensiveBook = sqlClient.findByIds(fetcherWithMostExpensiveBook, List.of(1, 2, 3));

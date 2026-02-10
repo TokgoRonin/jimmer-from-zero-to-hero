@@ -27,6 +27,12 @@ public class AvgPriceTransientResolver implements TransientResolver<Integer, Dou
     @Resource
     JSqlClient sqlClient;
 
+    // private final JSqlClient sqlClient;
+    //
+    // public AvgPriceTransientResolver(JSqlClient sqlClient) {
+    //     this.sqlClient = sqlClient;
+    // }
+
     // Jimmer utilizes batch processing logic to eliminate the N+1 select problem.
     // This Map<Integer, Double> maps each BookStore ID to its corresponding avgPrice.
     // Ensure this map contains all IDs from the 'ids' parameter;
