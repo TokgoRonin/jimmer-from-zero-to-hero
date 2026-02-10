@@ -21,9 +21,16 @@ public interface Book {
 
     String tenant();
 
-    int storeId();
+    // int storeId();
 
     LocalDateTime createdTime();
 
     LocalDateTime modifiedTime();
+
+    @ManyToOne
+    @JoinColumn(name = "store_id")
+    BookStore bookStore();
+
+    @IdView
+    int bookStoreId();
 }

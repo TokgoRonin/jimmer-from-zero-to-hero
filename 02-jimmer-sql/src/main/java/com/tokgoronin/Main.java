@@ -1,11 +1,15 @@
 package com.tokgoronin;
 
-import com.tokgoronin.entity.Author;
+import com.tokgoronin.entity.BookStore;
+import com.tokgoronin.entity.BookStoreFetcher;
 import org.babyfish.jimmer.sql.JSqlClient;
+import org.babyfish.jimmer.sql.di.DefaultTransientResolverProvider;
 import org.babyfish.jimmer.sql.dialect.PostgresDialect;
 import org.babyfish.jimmer.sql.runtime.ConnectionManager;
 import org.babyfish.jimmer.sql.runtime.Executor;
 import org.babyfish.jimmer.sql.runtime.SqlFormatter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +20,7 @@ import java.sql.Statement;
 import java.util.Scanner;
 
 public class Main {
+    private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
 
     private static final String JDBC_URL = "jdbc:postgresql://localhost:5432/jimmer_from_zero_to_hero?currentSchema=public";
     private static final String USERNAME = "postgres";
@@ -45,11 +50,19 @@ public class Main {
                     .setExecutor(Executor.log())
                     // Format the SQL logs for better readability.
                     .setSqlFormatter(SqlFormatter.PRETTY)
+                    // This is default configure of JSqlClient
+                    .setTransientResolverProvider(DefaultTransientResolverProvider.INSTANCE)
                     .build();
 
             // After the SqlClient is created, its usage is identical. Therefore, to simplify configuration, subsequent lessons will use the '03' Spring Boot module.
-            Author author = sqlClient.findById(Author.class, 1);
-            System.out.println("author = " + author);
+            // Author author = sqlClient.findById(Author.class, 1);
+            // LOGGER.info("author = {}", author);
+
+            BookStoreFetcher fetcher = BookStoreFetcher.$.name().avgPrice();
+            BookStore bookStore = sqlClient.findById(fetcher, 1);
+            LOGGER.info("bookStore = {}", bookStore);
+        } catch (Exception e) {
+            LOGGER.error(e.getMessage(), e);
         }
     }
 
